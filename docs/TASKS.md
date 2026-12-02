@@ -67,12 +67,12 @@ Kode `FR-xx` merujuk ke nomor kebutuhan fungsional di PRD.
 ## Fase 2 - MVP Lengkap (Minggu 2)
 
 ### 2.1 Validasi bisnis
-- [ ] Cek subtotal item + pajak + service - diskon = total, toleransi Rp 100 (FR-17)
-- [ ] Validasi tanggal tidak di masa depan dan dalam rentang wajar (FR-18)
-- [ ] Validasi qty dan harga (FR-19)
-- [ ] Kategori hanya dari daftar tetap (FR-20)
-- [ ] Simpan `validation_warnings` ke database
-- [ ] Tes unit validator (kasus cocok, tidak cocok, nilai negatif, tanggal ngawur)
+- [x] Cek subtotal item + pajak + service - diskon = total, toleransi Rp 100 (FR-17)
+- [x] Validasi tanggal tidak di masa depan dan dalam rentang wajar (FR-18)
+- [x] Validasi qty dan harga (FR-19)
+- [x] Kategori hanya dari daftar tetap (FR-20)
+- [x] Simpan `validation_warnings` ke database
+- [x] Tes unit validator (kasus cocok, tidak cocok, nilai negatif, tanggal ngawur)
 
 ### 2.2 Halaman konfirmasi
 - [ ] Layout gambar + form (FR-21)
@@ -169,3 +169,4 @@ Tulis ide, bug, dan pertanyaan terbuka di sini supaya tidak mengganggu fase akti
 | 2026-12-02 | Implementasi Fase 1.2: validasi magic bytes server (`lib/upload/validation.ts`), kompresi & EXIF klien (`lib/upload/compress.ts`), pra-proses HEIC/EXIF FastAPI (`services/ai/app/services/image_preprocess.py`), helper Storage privat + `POST /api/receipts/scan`, UI `/scan` (`ReceiptUploadForm`), serta tes upload | `pnpm lint/typecheck/test/build` lulus; `pytest` di `services/ai/` menunggu environment Python dengan `pip` |
 | 2026-12-02 | Implementasi Fase 1.3: kontrak Zod & Pydantic, modul Gemini Vision + prompt few-shot + `POST /internal/v1/extract` (`X-Internal-API-Key`, retry 1x, handle 429/502), klien `lib/ai/client.ts`, simpan draft `lib/db/receipts.ts`, halaman awal `/receipts/[id]/confirm`, serta tes kontrak & scan flow | Rate limit `usage_counters` & cache hash masuk di Fase 2.4 sesuai jadwal; `pytest` di `services/ai/` menunggu environment Python dengan `pip` |
 | 2026-12-02 | Implementasi Fase 1.4: parser Rupiah & tanggal Indonesia di TS (`lib/parsers/`) dan Python (`services/ai/app/parsers/`), normalisasi ringan di FastAPI extractor, serta unit tests di Vitest dan Python unittest | Seluruh tes parser TS & Python lulus; fase 1 siap lanjut ke Fase 2 (validasi bisnis & halaman konfirmasi interaktif) |
+| 2026-12-02 | Implementasi Fase 2.1: validator bisnis TS (`lib/validators/receipt.ts`) dan Python (`services/ai/app/validators/receipt.py`), simpan `validation_warnings` saat scan + sorot baris item bermasalah di halaman konfirmasi, serta unit tests validator | Seluruh tes validator TS & Python lulus |

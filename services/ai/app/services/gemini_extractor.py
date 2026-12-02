@@ -12,6 +12,7 @@ from app.schemas.extraction import (
     ExtractionMeta,
     InternalExtractResponse,
     ReceiptExtraction,
+    ValidationWarning,
 )
 from app.services.image_preprocess import preprocess_receipt_image
 from app.services.prompt import (
@@ -19,6 +20,7 @@ from app.services.prompt import (
     SYSTEM_PROMPT,
     USER_EXTRACT_PROMPT,
 )
+from app.validators.receipt import validate_receipt_business_rules
 
 
 class InvalidAIOutputError(ValueError):
@@ -224,6 +226,12 @@ def extract_receipt_from_bytes(
 
     latency_ms = max(0, int((time.perf_counter() - start) * 1000))
 
+    warnings_raw = (
+        validate_receipt_business_rules(extraction.model_dump())
+        if extraction.is_receipt
+        else []
+    )
+
     return InternalExtractResponse(
         extraction=extraction,
         meta=ExtractionMeta(
@@ -234,5 +242,5 @@ def extract_receipt_from_bytes(
             fallback_used=None,
             image_hash=processed.sha256,
         ),
-        validation_warnings=[],
+        validation_warnings=[ValidationWarning.model_validate(w) for w in warnings_raw],
     )

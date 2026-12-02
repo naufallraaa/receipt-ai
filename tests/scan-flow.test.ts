@@ -262,4 +262,56 @@ describe("POST /api/receipts/scan full Fase 1.3 flow", () => {
     expect(mockCreateReceiptDraft).toHaveBeenCalledTimes(1);
     expect(mockRemove).not.toHaveBeenCalled();
   });
+
+  it("computes and persists business validation_warnings when totals mismatch", async () => {
+    mockExtractReceiptWithAi.mockResolvedValue({
+      ok: true,
+      data: {
+        extraction: {
+          is_receipt: true,
+          merchant: "Alfamart",
+          date: "2026-11-20",
+          items: [
+            { name: "Teh Botol", qty: 2, unit_price: 4000, subtotal: 8000 },
+          ],
+          subtotal: 8000,
+          tax: 0,
+          service_charge: 0,
+          discount: 0,
+          total: 12000,
+          category: "Makanan & Minuman",
+          confidence: 0.91,
+          notes: null,
+        },
+        meta: {
+          ai_model: "gemini-2.5-flash-lite",
+          latency_ms: 880,
+          retry_count: 0,
+          escalated: false,
+          fallback_used: null,
+          image_hash: "e".repeat(64),
+        },
+        validation_warnings: [],
+      },
+    });
+
+    const response = await POST(makeValidJpegRequest());
+    expect(response.status).toBe(201);
+
+    const body = (await response.json()) as {
+      validationWarnings: Array<{ code: string; difference?: number }>;
+    };
+    const mismatch = body.validationWarnings.find(
+      (w) => w.code === "TOTAL_MISMATCH"
+    );
+    expect(mismatch).toBeDefined();
+    expect(mismatch?.difference).toBe(4000);
+
+    const savedArgs = mockCreateReceiptDraft.mock.calls[0]?.[1] as {
+      validationWarnings: Array<{ code: string }>;
+    };
+    expect(
+      savedArgs.validationWarnings.some((w) => w.code === "TOTAL_MISMATCH")
+    ).toBe(true);
+  });
 });

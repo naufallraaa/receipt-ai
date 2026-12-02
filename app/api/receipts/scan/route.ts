@@ -14,6 +14,10 @@ import {
   MAX_UPLOAD_BYTES,
   validateUploadedImage,
 } from "@/lib/upload/validation";
+import {
+  dedupeValidationWarnings,
+  validateReceiptBusinessRules,
+} from "@/lib/validators/receipt";
 
 const LOW_CONFIDENCE_THRESHOLD = 0.6;
 
@@ -149,8 +153,22 @@ export async function POST(request: Request) {
       );
     }
 
+    const businessWarnings: ValidationWarning[] = aiResult.ok
+      ? validateReceiptBusinessRules({
+          merchant: aiResult.data.extraction.merchant,
+          purchase_date: aiResult.data.extraction.date,
+          items: aiResult.data.extraction.items,
+          subtotal: aiResult.data.extraction.subtotal,
+          tax: aiResult.data.extraction.tax,
+          service_charge: aiResult.data.extraction.service_charge,
+          discount: aiResult.data.extraction.discount,
+          total: aiResult.data.extraction.total,
+          category: aiResult.data.extraction.category,
+        })
+      : [];
+
     const warnings: ValidationWarning[] = aiResult.ok
-      ? [...aiResult.data.validation_warnings]
+      ? [...aiResult.data.validation_warnings, ...businessWarnings]
       : [
           {
             code: aiResult.code,
@@ -170,13 +188,15 @@ export async function POST(request: Request) {
       });
     }
 
+    const dedupedWarnings = dedupeValidationWarnings(warnings);
+
     const { receiptId } = await createReceiptDraft(supabase, {
       userId: auth.user.id,
       imagePath,
       imageHash: aiResult.ok ? aiResult.data.meta.image_hash : uploadHash,
       extraction: aiResult.ok ? aiResult.data.extraction : null,
       aiModel: aiResult.ok ? aiResult.data.meta.ai_model : null,
-      validationWarnings: warnings,
+      validationWarnings: dedupedWarnings,
     });
 
     const signedUrl = await createReceiptSignedUrl(supabase, imagePath);
@@ -189,7 +209,7 @@ export async function POST(request: Request) {
         lowConfidence,
         signedUrl,
         extraction: aiResult.ok ? aiResult.data.extraction : null,
-        validationWarnings: warnings,
+        validationWarnings: dedupedWarnings,
         message: aiResult.ok
           ? "Hasil pembacaan struk siap diperiksa."
           : aiResult.message,

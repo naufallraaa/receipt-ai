@@ -35,6 +35,14 @@ export default async function ConfirmReceiptPage({
     detail.receipt.image_path
   );
   const { receipt, items } = detail;
+  const itemWarningsByIndex = new Map<number, string[]>();
+  for (const warning of receipt.validation_warnings) {
+    if (typeof warning.item_index === "number") {
+      const existing = itemWarningsByIndex.get(warning.item_index) ?? [];
+      existing.push(warning.message);
+      itemWarningsByIndex.set(warning.item_index, existing);
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -148,22 +156,36 @@ export default async function ConfirmReceiptPage({
               </p>
             ) : (
               <ul className="divide-y divide-hairline rounded-[6px] border border-hairline">
-                {items.map((item) => (
-                  <li
-                    key={item.id}
-                    className="flex items-start justify-between gap-4 px-4 py-3 text-sm"
-                  >
-                    <div className="min-w-0">
-                      <p className="font-medium text-ink">{item.name}</p>
-                      <p className="mt-0.5 font-mono text-xs text-muted tabular-nums">
-                        {item.qty} x {formatAmountOrCheck(item.unit_price)}
-                      </p>
-                    </div>
-                    <span className="shrink-0 font-mono text-sm font-medium text-ink tabular-nums">
-                      {formatAmountOrCheck(item.subtotal)}
-                    </span>
-                  </li>
-                ))}
+                {items.map((item, index) => {
+                  const rowWarnings = itemWarningsByIndex.get(index) ?? [];
+                  return (
+                    <li
+                      key={item.id}
+                      className={
+                        rowWarnings.length > 0
+                          ? "bg-warn-bg/60 px-4 py-3 text-sm"
+                          : "px-4 py-3 text-sm"
+                      }
+                    >
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="min-w-0">
+                          <p className="font-medium text-ink">{item.name}</p>
+                          <p className="mt-0.5 font-mono text-xs text-muted tabular-nums">
+                            {item.qty} x {formatAmountOrCheck(item.unit_price)}
+                          </p>
+                        </div>
+                        <span className="shrink-0 font-mono text-sm font-medium text-ink tabular-nums">
+                          {formatAmountOrCheck(item.subtotal)}
+                        </span>
+                      </div>
+                      {rowWarnings.length > 0 ? (
+                        <p className="mt-1.5 text-xs font-medium text-warn-text">
+                          {rowWarnings[0]}
+                        </p>
+                      ) : null}
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </div>
