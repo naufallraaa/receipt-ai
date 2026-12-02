@@ -1,0 +1,265 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mockRequireApiUser = vi.fn();
+const mockUpload = vi.fn();
+const mockRemove = vi.fn();
+const mockCreateSignedUrl = vi.fn();
+const mockExtractReceiptWithAi = vi.fn();
+const mockCreateReceiptDraft = vi.fn();
+
+vi.mock("@/lib/auth/session", () => ({
+  requireApiUser: () => mockRequireApiUser(),
+}));
+
+vi.mock("@/lib/supabase/server", () => ({
+  createSupabaseServerClient: vi.fn(async () => ({
+    storage: {
+      from: () => ({
+        upload: mockUpload,
+        remove: mockRemove,
+        createSignedUrl: mockCreateSignedUrl,
+      }),
+    },
+  })),
+}));
+
+vi.mock("@/lib/ai/client", () => ({
+  extractReceiptWithAi: (args: unknown) => mockExtractReceiptWithAi(args),
+}));
+
+vi.mock("@/lib/db/receipts", () => ({
+  createReceiptDraft: (supabase: unknown, params: unknown) =>
+    mockCreateReceiptDraft(supabase, params),
+}));
+
+import { POST } from "@/app/api/receipts/scan/route";
+
+function makeValidJpegRequest(filename = "IMG_RAHASIA_1234.JPG"): Request {
+  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46]);
+  const formData = new FormData();
+  const file = new File([jpeg.buffer.slice(0) as ArrayBuffer], filename, {
+    type: "image/jpeg",
+  });
+  formData.append("file", file);
+
+  return new Request("http://localhost:3000/api/receipts/scan", {
+    method: "POST",
+    body: formData,
+  });
+}
+
+describe("POST /api/receipts/scan full Fase 1.3 flow", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockRequireApiUser.mockResolvedValue({
+      user: { id: "user-123", email: "rani@example.com" },
+      errorResponse: null,
+    });
+    mockUpload.mockResolvedValue({ error: null });
+    mockRemove.mockResolvedValue({ error: null });
+    mockCreateSignedUrl.mockResolvedValue({
+      data: { signedUrl: "https://example.supabase.co/signed/receipt.jpg" },
+      error: null,
+    });
+    mockCreateReceiptDraft.mockResolvedValue({
+      receiptId: "receipt-uuid-1",
+    });
+  });
+
+  it("rejects unauthenticated requests with 401", async () => {
+    mockRequireApiUser.mockResolvedValue({
+      user: null,
+      errorResponse: new Response(
+        JSON.stringify({ error: { code: "UNAUTHORIZED", message: "No auth" } }),
+        { status: 401 }
+      ),
+    });
+
+    const response = await POST(makeValidJpegRequest());
+    expect(response.status).toBe(401);
+  });
+
+  it("rejects spoofed image content even with image/jpeg mime type", async () => {
+    const formData = new FormData();
+    formData.append(
+      "file",
+      new File(["plain text"], "struk-palsu.jpg", { type: "image/jpeg" })
+    );
+
+    const request = new Request("http://localhost:3000/api/receipts/scan", {
+      method: "POST",
+      body: formData,
+    });
+
+    const response = await POST(request);
+    expect(response.status).toBe(400);
+    expect(mockUpload).not.toHaveBeenCalled();
+  });
+
+  it("uploads image, extracts receipt via mocked AI, and saves draft", async () => {
+    mockExtractReceiptWithAi.mockResolvedValue({
+      ok: true,
+      data: {
+        extraction: {
+          is_receipt: true,
+          merchant: "Indomaret",
+          date: "2026-11-28",
+          items: [
+            { name: "Aqua 600ml", qty: 2, unit_price: 4000, subtotal: 8000 },
+          ],
+          subtotal: 8000,
+          tax: 0,
+          service_charge: 0,
+          discount: 0,
+          total: 8000,
+          category: "Makanan & Minuman",
+          confidence: 0.92,
+          notes: null,
+        },
+        meta: {
+          ai_model: "gemini-2.5-flash-lite",
+          latency_ms: 950,
+          retry_count: 0,
+          escalated: false,
+          fallback_used: null,
+          image_hash: "b".repeat(64),
+        },
+        validation_warnings: [],
+      },
+    });
+
+    const response = await POST(makeValidJpegRequest());
+    expect(response.status).toBe(201);
+
+    const body = (await response.json()) as {
+      receiptId: string;
+      status: string;
+      fallbackMode: string | null;
+      lowConfidence: boolean;
+      signedUrl: string;
+    };
+
+    expect(body.receiptId).toBe("receipt-uuid-1");
+    expect(body.status).toBe("draft");
+    expect(body.fallbackMode).toBeNull();
+    expect(body.lowConfidence).toBe(false);
+    expect(body.signedUrl).toBe(
+      "https://example.supabase.co/signed/receipt.jpg"
+    );
+
+    const savedArgs = mockCreateReceiptDraft.mock.calls[0]?.[1] as {
+      imagePath: string;
+      aiModel: string;
+    };
+    expect(savedArgs.imagePath).toMatch(/^user-123\/[0-9a-f-]+\.jpg$/);
+    expect(savedArgs.imagePath).not.toContain("IMG_RAHASIA");
+    expect(savedArgs.aiModel).toBe("gemini-2.5-flash-lite");
+  });
+
+  it("cleans up uploaded image and returns 422 when AI says is_receipt is false", async () => {
+    mockExtractReceiptWithAi.mockResolvedValue({
+      ok: true,
+      data: {
+        extraction: {
+          is_receipt: false,
+          merchant: null,
+          date: null,
+          items: [],
+          subtotal: null,
+          tax: 0,
+          service_charge: 0,
+          discount: 0,
+          total: null,
+          category: null,
+          confidence: 0.95,
+          notes: "Foto menunjukkan pemandangan luar ruangan",
+        },
+        meta: {
+          ai_model: "gemini-2.5-flash-lite",
+          latency_ms: 700,
+          retry_count: 0,
+          escalated: false,
+          fallback_used: null,
+          image_hash: "c".repeat(64),
+        },
+        validation_warnings: [],
+      },
+    });
+
+    const response = await POST(makeValidJpegRequest());
+    expect(response.status).toBe(422);
+
+    const body = (await response.json()) as { error: { code: string } };
+    expect(body.error.code).toBe("NOT_A_RECEIPT");
+    expect(mockRemove).toHaveBeenCalledTimes(1);
+    expect(mockCreateReceiptDraft).not.toHaveBeenCalled();
+  });
+
+  it("flags low confidence (< 0.6) in validationWarnings while keeping draft", async () => {
+    mockExtractReceiptWithAi.mockResolvedValue({
+      ok: true,
+      data: {
+        extraction: {
+          is_receipt: true,
+          merchant: "Warung Kopi",
+          date: null,
+          items: [],
+          subtotal: null,
+          tax: 0,
+          service_charge: 0,
+          discount: 0,
+          total: 25000,
+          category: "Makanan & Minuman",
+          confidence: 0.45,
+          notes: "Struk agak buram",
+        },
+        meta: {
+          ai_model: "gemini-2.5-flash-lite",
+          latency_ms: 820,
+          retry_count: 0,
+          escalated: false,
+          fallback_used: null,
+          image_hash: "d".repeat(64),
+        },
+        validation_warnings: [],
+      },
+    });
+
+    const response = await POST(makeValidJpegRequest());
+    expect(response.status).toBe(201);
+
+    const body = (await response.json()) as {
+      lowConfidence: boolean;
+      validationWarnings: Array<{ code: string }>;
+    };
+    expect(body.lowConfidence).toBe(true);
+    expect(
+      body.validationWarnings.some((w) => w.code === "LOW_CONFIDENCE")
+    ).toBe(true);
+  });
+
+  it("falls back gracefully to manual draft when AI returns 429 quota exceeded", async () => {
+    mockExtractReceiptWithAi.mockResolvedValue({
+      ok: false,
+      code: "AI_QUOTA_EXCEEDED",
+      message:
+        "Kuota AI penyedia sedang penuh. Foto tetap tersimpan untuk pencatatan manual.",
+    });
+
+    const response = await POST(makeValidJpegRequest());
+    expect(response.status).toBe(201);
+
+    const body = (await response.json()) as {
+      receiptId: string;
+      fallbackMode: string | null;
+      signedUrl: string;
+    };
+    expect(body.receiptId).toBe("receipt-uuid-1");
+    expect(body.fallbackMode).toBe("manual");
+    expect(body.signedUrl).toBe(
+      "https://example.supabase.co/signed/receipt.jpg"
+    );
+    expect(mockCreateReceiptDraft).toHaveBeenCalledTimes(1);
+    expect(mockRemove).not.toHaveBeenCalled();
+  });
+});

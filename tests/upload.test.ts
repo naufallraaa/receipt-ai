@@ -1,32 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import { buildReceiptStoragePath } from "@/lib/storage/receipts";
 import { computeScaledDimensions } from "@/lib/upload/compress";
 import {
   detectImageFormat,
   MAX_UPLOAD_BYTES,
   validateUploadedImage,
 } from "@/lib/upload/validation";
-
-const mockRequireApiUser = vi.fn();
-const mockUpload = vi.fn();
-const mockCreateSignedUrl = vi.fn();
-
-vi.mock("@/lib/auth/session", () => ({
-  requireApiUser: () => mockRequireApiUser(),
-}));
-
-vi.mock("@/lib/supabase/server", () => ({
-  createSupabaseServerClient: vi.fn(async () => ({
-    storage: {
-      from: () => ({
-        upload: mockUpload,
-        createSignedUrl: mockCreateSignedUrl,
-      }),
-    },
-  })),
-}));
-
-import { POST } from "@/app/api/receipts/scan/route";
-import { buildReceiptStoragePath } from "@/lib/storage/receipts";
 
 function makeJpegBytes(): Uint8Array {
   return new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46]);
@@ -135,101 +114,5 @@ describe("client scaling & storage path helpers", () => {
     const p2 = buildReceiptStoragePath("user-abc", "jpg");
     expect(p1).toMatch(/^user-abc\/[0-9a-f-]+\.jpg$/);
     expect(p2).not.toBe(p1);
-  });
-});
-
-describe("POST /api/receipts/scan (Fase 1.2 upload)", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockRequireApiUser.mockResolvedValue({
-      user: { id: "user-123", email: "rani@example.com" },
-      errorResponse: null,
-    });
-    mockUpload.mockResolvedValue({ error: null });
-    mockCreateSignedUrl.mockResolvedValue({
-      data: { signedUrl: "https://example.supabase.co/signed/receipt.jpg" },
-      error: null,
-    });
-  });
-
-  it("rejects unauthenticated requests with 401", async () => {
-    mockRequireApiUser.mockResolvedValue({
-      user: null,
-      errorResponse: new Response(
-        JSON.stringify({ error: { code: "UNAUTHORIZED", message: "No auth" } }),
-        { status: 401 }
-      ),
-    });
-
-    const formData = new FormData();
-    const request = new Request("http://localhost:3000/api/receipts/scan", {
-      method: "POST",
-      body: formData,
-    });
-
-    const response = await POST(request);
-    expect(response.status).toBe(401);
-  });
-
-  it("rejects spoofed image content even with image/jpeg mime type", async () => {
-    const formData = new FormData();
-    const fakeFile = new File(["plain text"], "struk-palsu.jpg", {
-      type: "image/jpeg",
-    });
-    formData.append("file", fakeFile);
-
-    const request = new Request("http://localhost:3000/api/receipts/scan", {
-      method: "POST",
-      body: formData,
-    });
-
-    const response = await POST(request);
-    expect(response.status).toBe(400);
-    expect(mockUpload).not.toHaveBeenCalled();
-  });
-
-  it("uploads valid image to private bucket with randomized name and returns signedUrl", async () => {
-    const jpeg = makeJpegBytes();
-    const formData = new FormData();
-    const realFile = new File(
-      [
-        jpeg.buffer.slice(
-          jpeg.byteOffset,
-          jpeg.byteOffset + jpeg.byteLength
-        ) as ArrayBuffer,
-      ],
-      "IMG_RAHASIA_1234.JPG",
-      {
-        type: "image/jpeg",
-      }
-    );
-    formData.append("file", realFile);
-
-    const request = new Request("http://localhost:3000/api/receipts/scan", {
-      method: "POST",
-      body: formData,
-    });
-
-    const response = await POST(request);
-    expect(response.status).toBe(201);
-
-    const body = (await response.json()) as {
-      status: string;
-      imagePath: string;
-      signedUrl: string;
-      mimeType: string;
-      imageHash: string;
-    };
-
-    expect(body.status).toBe("uploaded");
-    expect(body.imagePath).toMatch(/^user-123\/[0-9a-f-]+\.jpg$/);
-    expect(body.imagePath).not.toContain("IMG_RAHASIA");
-    expect(body.signedUrl).toBe(
-      "https://example.supabase.co/signed/receipt.jpg"
-    );
-    expect(body.mimeType).toBe("image/jpeg");
-    expect(body.imageHash).toHaveLength(64);
-    expect(mockUpload).toHaveBeenCalledTimes(1);
-    expect(mockCreateSignedUrl).toHaveBeenCalledWith(body.imagePath, 900);
   });
 });

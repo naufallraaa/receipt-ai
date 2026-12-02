@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
+import { extractReceiptWithAi } from "@/lib/ai/client";
+import type { ValidationWarning } from "@/lib/ai/schemas";
 import { requireApiUser } from "@/lib/auth/session";
+import { createReceiptDraft } from "@/lib/db/receipts";
 import {
   computeSha256Hex,
   createReceiptSignedUrl,
+  deleteReceiptImage,
   uploadReceiptImage,
 } from "@/lib/storage/receipts";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -10,6 +14,8 @@ import {
   MAX_UPLOAD_BYTES,
   validateUploadedImage,
 } from "@/lib/upload/validation";
+
+const LOW_CONFIDENCE_THRESHOLD = 0.6;
 
 function isFileLike(value: FormDataEntryValue | null): value is File {
   return (
@@ -20,6 +26,17 @@ function isFileLike(value: FormDataEntryValue | null): value is File {
     typeof value.arrayBuffer === "function" &&
     typeof value.size === "number"
   );
+}
+
+async function safeDeleteUploadedImage(
+  supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
+  imagePath: string
+): Promise<void> {
+  try {
+    await deleteReceiptImage(supabase, imagePath);
+  } catch {
+    // Best-effort cleanup to avoid masking the primary response error
+  }
 }
 
 export async function POST(request: Request) {
@@ -83,42 +100,116 @@ export async function POST(request: Request) {
     );
   }
 
-  try {
-    const supabase = await createSupabaseServerClient();
-    const imageHash = computeSha256Hex(bytes);
+  const supabase = await createSupabaseServerClient();
+  let uploadedImagePath: string | null = null;
 
+  try {
+    const uploadHash = computeSha256Hex(bytes);
     const { imagePath } = await uploadReceiptImage(supabase, {
       userId: auth.user.id,
       bytes,
       contentType: validation.format.mimeType,
       ext: validation.format.ext,
     });
+    uploadedImagePath = imagePath;
+
+    const aiResult = await extractReceiptWithAi({
+      bytes,
+      mimeType: validation.format.mimeType,
+      filename: `receipt.${validation.format.ext}`,
+    });
+
+    if (!aiResult.ok && aiResult.code === "INVALID_IMAGE") {
+      await safeDeleteUploadedImage(supabase, imagePath);
+      return NextResponse.json(
+        {
+          error: {
+            code: "VALIDATION_ERROR",
+            message: aiResult.message,
+          },
+        },
+        { status: 400 }
+      );
+    }
+
+    if (aiResult.ok && !aiResult.data.extraction.is_receipt) {
+      await safeDeleteUploadedImage(supabase, imagePath);
+      return NextResponse.json(
+        {
+          error: {
+            code: "NOT_A_RECEIPT",
+            message:
+              "Gambar tidak terbaca sebagai struk belanja. Pastikan foto struk terlihat utuh dan cukup terang.",
+            details: {
+              notes: aiResult.data.extraction.notes,
+            },
+          },
+        },
+        { status: 422 }
+      );
+    }
+
+    const warnings: ValidationWarning[] = aiResult.ok
+      ? [...aiResult.data.validation_warnings]
+      : [
+          {
+            code: aiResult.code,
+            message: aiResult.message,
+          },
+        ];
+
+    const lowConfidence =
+      aiResult.ok &&
+      aiResult.data.extraction.confidence < LOW_CONFIDENCE_THRESHOLD;
+
+    if (lowConfidence) {
+      warnings.push({
+        code: "LOW_CONFIDENCE",
+        message:
+          "Tingkat keyakinan pembacaan AI rendah. Periksa kembali seluruh field sebelum menyimpan.",
+      });
+    }
+
+    const { receiptId } = await createReceiptDraft(supabase, {
+      userId: auth.user.id,
+      imagePath,
+      imageHash: aiResult.ok ? aiResult.data.meta.image_hash : uploadHash,
+      extraction: aiResult.ok ? aiResult.data.extraction : null,
+      aiModel: aiResult.ok ? aiResult.data.meta.ai_model : null,
+      validationWarnings: warnings,
+    });
 
     const signedUrl = await createReceiptSignedUrl(supabase, imagePath);
 
     return NextResponse.json(
       {
-        status: "uploaded",
-        imagePath,
+        receiptId,
+        status: "draft",
+        fallbackMode: aiResult.ok ? null : "manual",
+        lowConfidence,
         signedUrl,
-        mimeType: validation.format.mimeType,
-        sizeBytes: validation.sizeBytes,
-        imageHash,
-        message:
-          "Foto struk berhasil disimpan ke penyimpanan privat. Ekstraksi AI akan aktif pada Fase 1.3.",
+        extraction: aiResult.ok ? aiResult.data.extraction : null,
+        validationWarnings: warnings,
+        message: aiResult.ok
+          ? "Hasil pembacaan struk siap diperiksa."
+          : aiResult.message,
       },
       { status: 201 }
     );
   } catch (err) {
+    if (uploadedImagePath) {
+      await safeDeleteUploadedImage(supabase, uploadedImagePath);
+    }
+
     const message =
       err instanceof Error
         ? err.message
-        : "Terjadi kesalahan saat menyimpan gambar struk.";
+        : "Terjadi kesalahan saat memproses struk belanja.";
 
     return NextResponse.json(
       {
         error: {
-          code: "STORAGE_ERROR",
+          code: "SCAN_FAILED",
           message,
         },
       },

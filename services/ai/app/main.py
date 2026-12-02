@@ -1,5 +1,9 @@
+import logging
 from fastapi import FastAPI
 from app.config import get_settings
+from app.routers.extract import router as extract_router
+
+logging.basicConfig(level=logging.INFO)
 
 app = FastAPI(
     title="ReceiptAI Worker",
@@ -7,6 +11,8 @@ app = FastAPI(
     docs_url="/docs",
     redoc_url=None,
 )
+
+app.include_router(extract_router)
 
 
 @app.get("/health")

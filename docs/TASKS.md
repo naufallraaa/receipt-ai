@@ -14,7 +14,7 @@ Kode `FR-xx` merujuk ke nomor kebutuhan fungsional di PRD.
 
 ## Fase 0 - Persiapan (Hari 0-1)
 
-- [ ] Buat repo GitHub `receipt-ai` (public) (file `LICENSE` MIT sudah dibuat di root)
+- [x] Buat repo GitHub `receipt-ai` (public) (file `LICENSE` MIT sudah dibuat di root)
 - [x] Inisialisasi Next.js (App Router) + TypeScript strict + Tailwind di root
 - [x] Inisialisasi skeleton FastAPI di `services/ai/` (`GET /health`, `Dockerfile`, `.env.example`)
 - [x] Pasang ESLint, Prettier, dan Vitest
@@ -46,14 +46,14 @@ Kode `FR-xx` merujuk ke nomor kebutuhan fungsional di PRD.
 - [x] Simpan ke storage privat dengan nama acak + signed URL (FR-09)
 
 ### 1.3 Ekstraksi AI dasar
-- [ ] Definisikan skema Zod `ReceiptExtraction` (`lib/ai/`) dan Pydantic (`services/ai/app/schemas/`) sesuai `docs/design.md`
-- [ ] Modul `services/ai/` untuk panggilan Gemini Vision (model dari `config.py`) + endpoint `POST /internal/v1/extract`
-- [ ] Klien `lib/ai/client.ts` di Next.js untuk memanggil FastAPI dengan `X-Internal-API-Key` dan timeout
-- [ ] Tulis prompt sistem + 2-3 contoh few-shot di `services/ai/app/services/prompt.py`
-- [ ] Endpoint `POST /api/receipts/scan`: upload -> cek kuota & cache hash -> panggil FastAPI -> simpan draft (FR-10, FR-16)
-- [ ] Retry 1x bila JSON tidak valid (FR-11)
-- [ ] Tangani `is_receipt: false` dan confidence rendah dengan pesan ramah
-- [ ] Tangani 429 dan error layanan tanpa membuat aplikasi crash (FR-15)
+- [x] Definisikan skema Zod `ReceiptExtraction` (`lib/ai/schemas.ts`) dan Pydantic (`services/ai/app/schemas/extraction.py`) sesuai `docs/design.md`
+- [x] Modul `services/ai/` untuk panggilan Gemini Vision (model dari `config.py`) + endpoint `POST /internal/v1/extract`
+- [x] Klien `lib/ai/client.ts` di Next.js untuk memanggil FastAPI dengan `X-Internal-API-Key` dan timeout
+- [x] Tulis prompt sistem + 2-3 contoh few-shot di `services/ai/app/services/prompt.py`
+- [x] Endpoint `POST /api/receipts/scan`: upload -> panggil FastAPI -> parse -> simpan draft + tautan awal `/receipts/[id]/confirm` (FR-10, FR-16)
+- [x] Retry 1x bila JSON tidak valid (FR-11)
+- [x] Tangani `is_receipt: false` dan confidence rendah dengan pesan ramah
+- [x] Tangani 429 dan error layanan tanpa membuat aplikasi crash (FR-15)
 
 ### 1.4 Parser dan tes dasar
 - [ ] `lib/parsers/rupiah.ts`: "12.500" -> 12500, "1.250.000" -> 1250000, "12.500,50" -> 12500 (dibulatkan)
@@ -167,3 +167,4 @@ Tulis ide, bug, dan pertanyaan terbuka di sini supaya tidak mengganggu fase akti
 | 2026-12-02 | Setup Fase 0 lokal: Next.js 16 + TS strict + Tailwind v4 + ESLint + Prettier + Vitest (`GET /api/health` + homepage awal), skeleton FastAPI (`services/ai/`), `.env.example`, `.gitignore`, `LICENSE` | `pnpm lint/typecheck/test/build` lulus; `pytest` di `services/ai/` belum dijalankan karena Python lokal belum terpasang `pip`/`ensurepip` |
 | 2026-12-02 | Implementasi Fase 1.1: migrasi SQL + RLS + Storage policies + `consume_scan_quota`, integrasi Supabase SSR Auth (`proxy.ts`, `/login`, `/register`, `/auth/callback`), app shell mobile-first (`TopBar` + `ScanFab`), dan 11 tes Vitest | Belum dijalankan ke project Supabase live karena `.env.local` menunggu kredensial project Supabase |
 | 2026-12-02 | Implementasi Fase 1.2: validasi magic bytes server (`lib/upload/validation.ts`), kompresi & EXIF klien (`lib/upload/compress.ts`), pra-proses HEIC/EXIF FastAPI (`services/ai/app/services/image_preprocess.py`), helper Storage privat + `POST /api/receipts/scan`, UI `/scan` (`ReceiptUploadForm`), serta tes upload | `pnpm lint/typecheck/test/build` lulus; `pytest` di `services/ai/` menunggu environment Python dengan `pip` |
+| 2026-12-02 | Implementasi Fase 1.3: kontrak Zod & Pydantic, modul Gemini Vision + prompt few-shot + `POST /internal/v1/extract` (`X-Internal-API-Key`, retry 1x, handle 429/502), klien `lib/ai/client.ts`, simpan draft `lib/db/receipts.ts`, halaman awal `/receipts/[id]/confirm`, serta tes kontrak & scan flow | Rate limit `usage_counters` & cache hash masuk di Fase 2.4 sesuai jadwal; `pytest` di `services/ai/` menunggu environment Python dengan `pip` |
