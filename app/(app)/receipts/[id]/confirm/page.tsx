@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requirePageUser } from "@/lib/auth/session";
 import { getReceiptDetailForUser } from "@/lib/db/receipts";
+import { formatIndonesianDate } from "@/lib/parsers/date";
+import { formatRupiah } from "@/lib/parsers/rupiah";
 import { createReceiptSignedUrl } from "@/lib/storage/receipts";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -9,13 +11,11 @@ interface ConfirmReceiptPageProps {
   params: Promise<{ id: string }>;
 }
 
-const RUPIAH_FORMATTER = new Intl.NumberFormat("id-ID");
-
-function formatRupiah(amount: number | null): string {
+function formatAmountOrCheck(amount: number | null): string {
   if (amount === null) {
     return "Perlu diperiksa";
   }
-  return `Rp ${RUPIAH_FORMATTER.format(amount)}`;
+  return formatRupiah(amount);
 }
 
 export default async function ConfirmReceiptPage({
@@ -119,7 +119,9 @@ export default async function ConfirmReceiptPage({
                     : "rounded bg-warn-bg px-2 py-0.5 text-xs font-medium text-warn-text"
                 }
               >
-                {receipt.purchase_date ?? "Perlu diperiksa"}
+                {receipt.purchase_date
+                  ? formatIndonesianDate(receipt.purchase_date)
+                  : "Perlu diperiksa"}
               </dd>
             </div>
             <div className="flex items-center justify-between gap-4 py-2.5">
@@ -154,11 +156,11 @@ export default async function ConfirmReceiptPage({
                     <div className="min-w-0">
                       <p className="font-medium text-ink">{item.name}</p>
                       <p className="mt-0.5 font-mono text-xs text-muted tabular-nums">
-                        {item.qty} x {formatRupiah(item.unit_price)}
+                        {item.qty} x {formatAmountOrCheck(item.unit_price)}
                       </p>
                     </div>
                     <span className="shrink-0 font-mono text-sm font-medium text-ink tabular-nums">
-                      {formatRupiah(item.subtotal)}
+                      {formatAmountOrCheck(item.subtotal)}
                     </span>
                   </li>
                 ))}
@@ -170,31 +172,31 @@ export default async function ConfirmReceiptPage({
             <div className="flex justify-between gap-4">
               <dt className="text-muted">Subtotal</dt>
               <dd className="font-mono text-ink tabular-nums">
-                {formatRupiah(receipt.subtotal)}
+                {formatAmountOrCheck(receipt.subtotal)}
               </dd>
             </div>
             <div className="flex justify-between gap-4">
               <dt className="text-muted">Pajak</dt>
               <dd className="font-mono text-ink tabular-nums">
-                {formatRupiah(receipt.tax)}
+                {formatAmountOrCheck(receipt.tax)}
               </dd>
             </div>
             <div className="flex justify-between gap-4">
               <dt className="text-muted">Service Charge</dt>
               <dd className="font-mono text-ink tabular-nums">
-                {formatRupiah(receipt.service_charge)}
+                {formatAmountOrCheck(receipt.service_charge)}
               </dd>
             </div>
             <div className="flex justify-between gap-4">
               <dt className="text-muted">Diskon</dt>
               <dd className="font-mono text-ink tabular-nums">
-                -{formatRupiah(receipt.discount)}
+                -{formatAmountOrCheck(receipt.discount)}
               </dd>
             </div>
             <div className="flex justify-between gap-4 border-t border-hairline pt-3 text-base font-semibold">
               <dt className="text-ink">Total</dt>
               <dd className="font-mono text-ink tabular-nums">
-                {formatRupiah(receipt.total)}
+                {formatAmountOrCheck(receipt.total)}
               </dd>
             </div>
           </dl>

@@ -6,6 +6,8 @@ from google.genai import errors as genai_errors
 from google.genai import types
 from pydantic import ValidationError
 from app.config import Settings
+from app.parsers.date import parse_receipt_date
+from app.parsers.rupiah import parse_rupiah
 from app.schemas.extraction import (
     ExtractionMeta,
     InternalExtractResponse,
@@ -118,6 +120,44 @@ def _call_model_guarded(
         raise UpstreamAIError("Failed to communicate with AI provider.") from exc
 
 
+def _normalize_payload(payload: Any) -> Any:
+    if not isinstance(payload, dict):
+        return payload
+
+    normalized = dict(payload)
+
+    if isinstance(normalized.get("date"), str):
+        parsed_date = parse_receipt_date(normalized["date"])
+        if parsed_date is not None:
+            normalized["date"] = parsed_date
+
+    for field in ("subtotal", "tax", "service_charge", "discount", "total"):
+        raw_amount = normalized.get(field)
+        if isinstance(raw_amount, str):
+            parsed_amount = parse_rupiah(raw_amount)
+            if parsed_amount is not None:
+                normalized[field] = parsed_amount
+
+    items = normalized.get("items")
+    if isinstance(items, list):
+        next_items = []
+        for item in items:
+            if isinstance(item, dict):
+                item_copy = dict(item)
+                for item_field in ("unit_price", "subtotal"):
+                    raw_item_amount = item_copy.get(item_field)
+                    if isinstance(raw_item_amount, str):
+                        parsed_item_amount = parse_rupiah(raw_item_amount)
+                        if parsed_item_amount is not None:
+                            item_copy[item_field] = parsed_item_amount
+                next_items.append(item_copy)
+            else:
+                next_items.append(item)
+        normalized["items"] = next_items
+
+    return normalized
+
+
 def _parse_and_validate_json(raw_json: str) -> ReceiptExtraction:
     cleaned = raw_json.strip()
     if cleaned.startswith("```"):
@@ -129,6 +169,8 @@ def _parse_and_validate_json(raw_json: str) -> ReceiptExtraction:
         payload: Any = json.loads(cleaned)
     except json.JSONDecodeError as exc:
         raise InvalidAIOutputError("Model output is not valid JSON.") from exc
+
+    payload = _normalize_payload(payload)
 
     try:
         return ReceiptExtraction.model_validate(payload)

@@ -56,9 +56,9 @@ Kode `FR-xx` merujuk ke nomor kebutuhan fungsional di PRD.
 - [x] Tangani 429 dan error layanan tanpa membuat aplikasi crash (FR-15)
 
 ### 1.4 Parser dan tes dasar
-- [ ] `lib/parsers/rupiah.ts`: "12.500" -> 12500, "1.250.000" -> 1250000, "12.500,50" -> 12500 (dibulatkan)
-- [ ] `lib/parsers/date.ts`: berbagai format tanggal Indonesia -> ISO
-- [ ] Tes unit untuk kedua parser (minimal 10 kasus tiap parser)
+- [x] `lib/parsers/rupiah.ts`: "12.500" -> 12500, "1.250.000" -> 1250000, "12.500,50" -> 12500 (dibulatkan half-down, konsisten dengan `services/ai/app/parsers/rupiah.py`)
+- [x] `lib/parsers/date.ts`: berbagai format tanggal Indonesia -> ISO (konsisten dengan `services/ai/app/parsers/date.py`)
+- [x] Tes unit untuk kedua parser (minimal 10 kasus tiap parser)
 
 **Selesai kalau:** foto struk -> JSON tervalidasi tersimpan sebagai draft, dan tes parser lulus.
 
@@ -168,3 +168,4 @@ Tulis ide, bug, dan pertanyaan terbuka di sini supaya tidak mengganggu fase akti
 | 2026-12-02 | Implementasi Fase 1.1: migrasi SQL + RLS + Storage policies + `consume_scan_quota`, integrasi Supabase SSR Auth (`proxy.ts`, `/login`, `/register`, `/auth/callback`), app shell mobile-first (`TopBar` + `ScanFab`), dan 11 tes Vitest | Belum dijalankan ke project Supabase live karena `.env.local` menunggu kredensial project Supabase |
 | 2026-12-02 | Implementasi Fase 1.2: validasi magic bytes server (`lib/upload/validation.ts`), kompresi & EXIF klien (`lib/upload/compress.ts`), pra-proses HEIC/EXIF FastAPI (`services/ai/app/services/image_preprocess.py`), helper Storage privat + `POST /api/receipts/scan`, UI `/scan` (`ReceiptUploadForm`), serta tes upload | `pnpm lint/typecheck/test/build` lulus; `pytest` di `services/ai/` menunggu environment Python dengan `pip` |
 | 2026-12-02 | Implementasi Fase 1.3: kontrak Zod & Pydantic, modul Gemini Vision + prompt few-shot + `POST /internal/v1/extract` (`X-Internal-API-Key`, retry 1x, handle 429/502), klien `lib/ai/client.ts`, simpan draft `lib/db/receipts.ts`, halaman awal `/receipts/[id]/confirm`, serta tes kontrak & scan flow | Rate limit `usage_counters` & cache hash masuk di Fase 2.4 sesuai jadwal; `pytest` di `services/ai/` menunggu environment Python dengan `pip` |
+| 2026-12-02 | Implementasi Fase 1.4: parser Rupiah & tanggal Indonesia di TS (`lib/parsers/`) dan Python (`services/ai/app/parsers/`), normalisasi ringan di FastAPI extractor, serta unit tests di Vitest dan Python unittest | Seluruh tes parser TS & Python lulus; fase 1 siap lanjut ke Fase 2 (validasi bisnis & halaman konfirmasi interaktif) |
