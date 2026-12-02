@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Next.js
+.next/
+out/
+build/
+next-env.d.ts
+*.tsbuildinfo
+
+# Python / FastAPI
+.venv/
+services/ai/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Environment variables (keep .env.example files tracked)
+.env
+.env.*
+!.env.example
+services/ai/.env
+services/ai/.env.*
+!services/ai/.env.example
+
+# Testing & coverage
+coverage/
+playwright-report/
+test-results/
+
+# Misc
+.DS_Store
+.vercel
+*.log

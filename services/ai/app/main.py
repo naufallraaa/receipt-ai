@@ -1,0 +1,21 @@
+from fastapi import FastAPI
+from app.config import get_settings
+
+app = FastAPI(
+    title="ReceiptAI Worker",
+    version="0.1.0",
+    docs_url="/docs",
+    redoc_url=None,
+)
+
+
+@app.get("/health")
+def health_check() -> dict[str, str]:
+    """Liveness check for deployment platforms and Next.js BFF."""
+    settings = get_settings()
+    return {
+        "status": "ok",
+        "service": "receipt-ai-worker",
+        "environment": settings.environment,
+        "model": settings.gemini_model,
+    }
