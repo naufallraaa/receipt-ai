@@ -75,12 +75,12 @@ Kode `FR-xx` merujuk ke nomor kebutuhan fungsional di PRD.
 - [x] Tes unit validator (kasus cocok, tidak cocok, nilai negatif, tanggal ngawur)
 
 ### 2.2 Halaman konfirmasi
-- [ ] Layout gambar + form (FR-21)
-- [ ] Edit semua field, tambah/hapus baris item (FR-22)
-- [ ] Banner peringatan dan sorot baris yang mencurigakan
-- [ ] Field `null` ditandai "perlu diperiksa" (FR-13)
-- [ ] Simpan: status `confirmed`, simpan `ai_raw_json` dan nilai akhir (FR-23)
-- [ ] Batal: hapus draft dan gambar (FR-24)
+- [x] Layout gambar + form (FR-21)
+- [x] Edit semua field, tambah/hapus baris item (FR-22)
+- [x] Banner peringatan dan sorot baris yang mencurigakan
+- [x] Field `null` ditandai "perlu diperiksa" (FR-13)
+- [x] Simpan: status `confirmed`, simpan `ai_raw_json` dan nilai akhir (FR-23)
+- [x] Batal: hapus draft dan gambar (FR-24)
 
 ### 2.3 Daftar dan detail
 - [ ] `GET /api/receipts` dengan paginasi, filter tanggal/kategori, pencarian toko (FR-25)
@@ -170,3 +170,4 @@ Tulis ide, bug, dan pertanyaan terbuka di sini supaya tidak mengganggu fase akti
 | 2026-12-02 | Implementasi Fase 1.3: kontrak Zod & Pydantic, modul Gemini Vision + prompt few-shot + `POST /internal/v1/extract` (`X-Internal-API-Key`, retry 1x, handle 429/502), klien `lib/ai/client.ts`, simpan draft `lib/db/receipts.ts`, halaman awal `/receipts/[id]/confirm`, serta tes kontrak & scan flow | Rate limit `usage_counters` & cache hash masuk di Fase 2.4 sesuai jadwal; `pytest` di `services/ai/` menunggu environment Python dengan `pip` |
 | 2026-12-02 | Implementasi Fase 1.4: parser Rupiah & tanggal Indonesia di TS (`lib/parsers/`) dan Python (`services/ai/app/parsers/`), normalisasi ringan di FastAPI extractor, serta unit tests di Vitest dan Python unittest | Seluruh tes parser TS & Python lulus; fase 1 siap lanjut ke Fase 2 (validasi bisnis & halaman konfirmasi interaktif) |
 | 2026-12-02 | Implementasi Fase 2.1: validator bisnis TS (`lib/validators/receipt.ts`) dan Python (`services/ai/app/validators/receipt.py`), simpan `validation_warnings` saat scan + sorot baris item bermasalah di halaman konfirmasi, serta unit tests validator | Seluruh tes validator TS & Python lulus |
+| 2026-12-02 | Implementasi Fase 2.2: skema `lib/receipts/schemas.ts`, CRUD DB `updateReceiptForUser`/`confirmReceiptForUser`/`deleteReceiptForUser` (menjaga `ai_raw_json` utuh), API `/api/receipts/[id]` (`GET`/`PATCH`/`DELETE`) & `/confirm`, UI interaktif `ReceiptConfirmForm` (zoom 1x/2x, mobile toggle, tambah/hapus item, live warnings, modal batal aksesibel), serta tes integrasi | `pnpm lint/typecheck/test/build` lulus |

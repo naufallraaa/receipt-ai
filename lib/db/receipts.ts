@@ -4,6 +4,12 @@ import type {
   ReceiptExtraction,
   ValidationWarning,
 } from "@/lib/ai/schemas";
+import {
+  getConfirmBlockingErrors,
+  type ReceiptUpdateInput,
+} from "@/lib/receipts/schemas";
+import { deleteReceiptImage } from "@/lib/storage/receipts";
+import { validateReceiptBusinessRules } from "@/lib/validators/receipt";
 
 export interface ReceiptItemRow {
   id: string;
@@ -41,6 +47,10 @@ export interface ReceiptWithItems {
   receipt: ReceiptRow;
   items: ReceiptItemRow[];
 }
+
+export type ConfirmReceiptResult =
+  | { ok: true; detail: ReceiptWithItems }
+  | { ok: false; status: 404 | 422; message: string; errors: string[] };
 
 export async function createReceiptDraft(
   supabase: SupabaseClient,
@@ -149,4 +159,206 @@ export async function getReceiptDetailForUser(
     receipt: receipt as ReceiptRow,
     items: (items ?? []) as ReceiptItemRow[],
   };
+}
+
+/**
+ * Updates receipt header and item rows while keeping ai_raw_json untouched (FR-23).
+ */
+export async function updateReceiptForUser(
+  supabase: SupabaseClient,
+  userId: string,
+  receiptId: string,
+  input: ReceiptUpdateInput
+): Promise<ReceiptWithItems | null> {
+  const existing = await getReceiptDetailForUser(supabase, userId, receiptId);
+  if (!existing) {
+    return null;
+  }
+
+  const nextWarnings = validateReceiptBusinessRules({
+    merchant: input.merchant,
+    purchase_date: input.purchase_date,
+    items: input.items,
+    subtotal: input.subtotal,
+    tax: input.tax,
+    service_charge: input.service_charge,
+    discount: input.discount,
+    total: input.total,
+    category: input.category,
+  });
+
+  const { error: updateError } = await supabase
+    .from("receipts")
+    .update({
+      merchant: input.merchant,
+      purchase_date: input.purchase_date,
+      subtotal: input.subtotal,
+      tax: input.tax,
+      service_charge: input.service_charge,
+      discount: input.discount,
+      total: input.total,
+      category: input.category,
+      validation_warnings: nextWarnings,
+    })
+    .eq("id", receiptId)
+    .eq("user_id", userId);
+
+  if (updateError) {
+    throw new Error(`Gagal memperbarui struk: ${updateError.message}`);
+  }
+
+  const { error: deleteItemsError } = await supabase
+    .from("receipt_items")
+    .delete()
+    .eq("receipt_id", receiptId);
+
+  if (deleteItemsError) {
+    throw new Error(
+      `Gagal memperbarui daftar item struk: ${deleteItemsError.message}`
+    );
+  }
+
+  if (input.items.length > 0) {
+    const newRows = input.items.map((item, index) => ({
+      receipt_id: receiptId,
+      name: item.name,
+      qty: item.qty,
+      unit_price: item.unit_price,
+      subtotal: item.subtotal,
+      position: index,
+    }));
+
+    const { error: insertItemsError } = await supabase
+      .from("receipt_items")
+      .insert(newRows);
+
+    if (insertItemsError) {
+      // Best-effort restore of previous items to avoid leaving empty item list
+      if (existing.items.length > 0) {
+        await supabase.from("receipt_items").insert(
+          existing.items.map((item) => ({
+            receipt_id: receiptId,
+            name: item.name,
+            qty: item.qty,
+            unit_price: item.unit_price,
+            subtotal: item.subtotal,
+            position: item.position,
+          }))
+        );
+      }
+      throw new Error(
+        `Gagal menyimpan daftar item baru: ${insertItemsError.message}`
+      );
+    }
+  }
+
+  return getReceiptDetailForUser(supabase, userId, receiptId);
+}
+
+/**
+ * Validates required fields and promotes a receipt to status='confirmed' (FR-23).
+ */
+export async function confirmReceiptForUser(
+  supabase: SupabaseClient,
+  userId: string,
+  receiptId: string,
+  input?: ReceiptUpdateInput
+): Promise<ConfirmReceiptResult> {
+  const current = input
+    ? await updateReceiptForUser(supabase, userId, receiptId, input)
+    : await getReceiptDetailForUser(supabase, userId, receiptId);
+
+  if (!current) {
+    return {
+      ok: false,
+      status: 404,
+      message: "Struk tidak ditemukan.",
+      errors: [],
+    };
+  }
+
+  const computedWarnings = validateReceiptBusinessRules({
+    merchant: current.receipt.merchant,
+    purchase_date: current.receipt.purchase_date,
+    items: current.items,
+    subtotal: current.receipt.subtotal,
+    tax: current.receipt.tax,
+    service_charge: current.receipt.service_charge,
+    discount: current.receipt.discount,
+    total: current.receipt.total,
+    category: current.receipt.category,
+  });
+
+  const blockingErrors = getConfirmBlockingErrors(
+    current.receipt,
+    computedWarnings
+  );
+
+  if (blockingErrors.length > 0) {
+    return {
+      ok: false,
+      status: 422,
+      message:
+        blockingErrors[0] ?? "Lengkapi data struk yang wajib diisi dahulu.",
+      errors: blockingErrors,
+    };
+  }
+
+  const confirmedAt = current.receipt.confirmed_at ?? new Date().toISOString();
+
+  const { error: confirmError } = await supabase
+    .from("receipts")
+    .update({
+      status: "confirmed",
+      confirmed_at: confirmedAt,
+      validation_warnings: computedWarnings,
+    })
+    .eq("id", receiptId)
+    .eq("user_id", userId);
+
+  if (confirmError) {
+    throw new Error(`Gagal mengonfirmasi struk: ${confirmError.message}`);
+  }
+
+  const updated = await getReceiptDetailForUser(supabase, userId, receiptId);
+  if (!updated) {
+    return {
+      ok: false,
+      status: 404,
+      message: "Struk tidak ditemukan setelah konfirmasi.",
+      errors: [],
+    };
+  }
+
+  return { ok: true, detail: updated };
+}
+
+/**
+ * Deletes receipt record and removes the associated private storage image (FR-24, FR-29).
+ */
+export async function deleteReceiptForUser(
+  supabase: SupabaseClient,
+  userId: string,
+  receiptId: string
+): Promise<boolean> {
+  const existing = await getReceiptDetailForUser(supabase, userId, receiptId);
+  if (!existing) {
+    return false;
+  }
+
+  const { error: deleteError } = await supabase
+    .from("receipts")
+    .delete()
+    .eq("id", receiptId)
+    .eq("user_id", userId);
+
+  if (deleteError) {
+    throw new Error(`Gagal menghapus struk: ${deleteError.message}`);
+  }
+
+  if (existing.receipt.image_path) {
+    await deleteReceiptImage(supabase, existing.receipt.image_path);
+  }
+
+  return true;
 }

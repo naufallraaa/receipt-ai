@@ -1,6 +1,15 @@
 import Link from "next/link";
 
-export default function ReceiptsPage() {
+interface ReceiptsPageProps {
+  searchParams: Promise<{ saved?: string }>;
+}
+
+export default async function ReceiptsPage({
+  searchParams,
+}: ReceiptsPageProps) {
+  const params = await searchParams;
+  const justSaved = params.saved === "1";
+
   return (
     <div className="space-y-6">
       <div className="space-y-1">
@@ -12,13 +21,23 @@ export default function ReceiptsPage() {
         </p>
       </div>
 
+      {justSaved ? (
+        <div
+          role="status"
+          className="rounded-[6px] border border-money bg-money-tint px-4 py-3 text-sm text-[#14532D]"
+        >
+          Pengeluaran berhasil dikonfirmasi dan disimpan. Daftar struk lengkap
+          beserta filter akan aktif pada Fase 2.3.
+        </div>
+      ) : null}
+
       <section className="rounded-[10px] border border-hairline bg-surface p-6">
         <h2 className="text-base font-semibold text-ink">
-          Belum ada catatan struk
+          Halaman Riwayat Struk
         </h2>
         <p className="mt-1.5 text-sm text-muted">
           Pencarian nama toko, filter tanggal dan kategori, serta daftar struk
-          terkonfirmasi akan muncul di halaman ini.
+          terkonfirmasi akan hadir di Fase 2.3.
         </p>
         <div className="mt-5">
           <Link
