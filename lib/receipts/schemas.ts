@@ -161,3 +161,72 @@ export function getConfirmBlockingErrors(
 
   return Array.from(new Set(errors));
 }
+
+export function escapeIlikePattern(raw: string): string {
+  return raw.replace(/[\\%_]/g, (match) => `\\${match}`);
+}
+
+const OptionalFilterDateSchema = z.preprocess(
+  (raw) => {
+    if (raw === null || raw === undefined) {
+      return undefined;
+    }
+    if (typeof raw === "string" && raw.trim() === "") {
+      return undefined;
+    }
+    const parsed = parseReceiptDate(raw);
+    return parsed ?? "__INVALID_DATE__";
+  },
+  z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal filter tidak valid.")
+    .optional()
+);
+
+const OptionalCategoryFilterSchema = z.preprocess(
+  (raw) => {
+    if (raw === null || raw === undefined) {
+      return undefined;
+    }
+    if (typeof raw === "string" && raw.trim() === "") {
+      return undefined;
+    }
+    return raw;
+  },
+  z
+    .enum(RECEIPT_CATEGORIES, {
+      message: "Kategori filter tidak valid.",
+    })
+    .optional()
+);
+
+export const ReceiptListQuerySchema = z
+  .object({
+    from: OptionalFilterDateSchema,
+    to: OptionalFilterDateSchema,
+    category: OptionalCategoryFilterSchema,
+    q: z.preprocess((raw) => {
+      if (typeof raw !== "string") {
+        return undefined;
+      }
+      const trimmed = raw.trim();
+      return trimmed.length > 0 ? trimmed : undefined;
+    }, z.string().max(100, "Kata kunci pencarian maksimal 100 karakter.").optional()),
+    page: z.coerce
+      .number({ message: "Nomor halaman harus berupa angka." })
+      .int("Nomor halaman harus bilangan bulat.")
+      .min(1, "Nomor halaman minimal 1.")
+      .default(1),
+    limit: z.coerce
+      .number({ message: "Batas halaman harus berupa angka." })
+      .int("Batas halaman harus bilangan bulat.")
+      .min(1, "Batas halaman minimal 1.")
+      .max(50, "Batas halaman maksimal 50.")
+      .default(10),
+  })
+  .refine((value) => !value.from || !value.to || value.from <= value.to, {
+    message: "Tanggal mulai tidak boleh melebihi tanggal akhir.",
+    path: ["to"],
+  });
+
+export type ReceiptListQuery = z.infer<typeof ReceiptListQuerySchema>;

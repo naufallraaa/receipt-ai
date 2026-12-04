@@ -5,7 +5,9 @@ import type {
   ValidationWarning,
 } from "@/lib/ai/schemas";
 import {
+  escapeIlikePattern,
   getConfirmBlockingErrors,
+  type ReceiptListQuery,
   type ReceiptUpdateInput,
 } from "@/lib/receipts/schemas";
 import { deleteReceiptImage } from "@/lib/storage/receipts";
@@ -361,4 +363,104 @@ export async function deleteReceiptForUser(
   }
 
   return true;
+}
+
+export interface ReceiptListItem {
+  id: string;
+  merchant: string | null;
+  purchase_date: string | null;
+  total: number | null;
+  category: ReceiptCategory | null;
+  status: "draft" | "confirmed";
+  validation_warnings: ValidationWarning[];
+  created_at: string;
+}
+
+export interface ReceiptListResult {
+  items: ReceiptListItem[];
+  pagination: {
+    page: number;
+    limit: number;
+    totalCount: number;
+    totalPages: number;
+  };
+}
+
+/**
+ * Lists confirmed receipts owned by userId with date, category, merchant search, and pagination.
+ */
+export async function listReceiptsForUser(
+  supabase: SupabaseClient,
+  userId: string,
+  query: ReceiptListQuery
+): Promise<ReceiptListResult> {
+  const fromIndex = (query.page - 1) * query.limit;
+  const toIndex = fromIndex + query.limit - 1;
+
+  let builder = supabase
+    .from("receipts")
+    .select(
+      "id, merchant, purchase_date, total, category, status, validation_warnings, created_at",
+      { count: "exact" }
+    )
+    .eq("user_id", userId)
+    .eq("status", "confirmed");
+
+  if (query.from) {
+    builder = builder.gte("purchase_date", query.from);
+  }
+  if (query.to) {
+    builder = builder.lte("purchase_date", query.to);
+  }
+  if (query.category) {
+    builder = builder.eq("category", query.category);
+  }
+  if (query.q) {
+    builder = builder.ilike("merchant", `%${escapeIlikePattern(query.q)}%`);
+  }
+
+  const { data, count, error } = await builder
+    .order("purchase_date", { ascending: false, nullsFirst: false })
+    .order("created_at", { ascending: false })
+    .range(fromIndex, toIndex);
+
+  if (error) {
+    throw new Error(`Gagal memuat daftar struk: ${error.message}`);
+  }
+
+  const totalCount = count ?? 0;
+  const totalPages = Math.max(1, Math.ceil(totalCount / query.limit));
+
+  return {
+    items: (data ?? []) as ReceiptListItem[],
+    pagination: {
+      page: query.page,
+      limit: query.limit,
+      totalCount,
+      totalPages,
+    },
+  };
+}
+
+/** Lists pending draft receipts so users can resume or clean up unfinished scans. */
+export async function listDraftReceiptsForUser(
+  supabase: SupabaseClient,
+  userId: string,
+  limit = 5
+): Promise<ReceiptListItem[]> {
+  const { data, error } = await supabase
+    .from("receipts")
+    .select(
+      "id, merchant, purchase_date, total, category, status, validation_warnings, created_at"
+    )
+    .eq("user_id", userId)
+    .eq("status", "draft")
+    .order("created_at", { ascending: false })
+    .limit(limit);
+
+  if (error) {
+    throw new Error(`Gagal memuat daftar draf: ${error.message}`);
+  }
+
+  return (data ?? []) as ReceiptListItem[];
 }

@@ -83,9 +83,9 @@ Kode `FR-xx` merujuk ke nomor kebutuhan fungsional di PRD.
 - [x] Batal: hapus draft dan gambar (FR-24)
 
 ### 2.3 Daftar dan detail
-- [ ] `GET /api/receipts` dengan paginasi, filter tanggal/kategori, pencarian toko (FR-25)
-- [ ] Halaman daftar struk
-- [ ] Halaman detail + edit + hapus (FR-26, FR-29)
+- [x] `GET /api/receipts` dengan paginasi, filter tanggal/kategori, pencarian toko (FR-25)
+- [x] Halaman daftar struk (`/receipts`, `loading.tsx`, `error.tsx`, draf menunggu konfirmasi)
+- [x] Halaman detail + edit + hapus (`/receipts/[id]`, modal hapus aksesibel) (FR-26, FR-29)
 
 ### 2.4 Pembatasan pemakaian
 - [ ] Rate limit per pengguna per hari (misalnya 10 scan) via `usage_counters`
@@ -171,3 +171,4 @@ Tulis ide, bug, dan pertanyaan terbuka di sini supaya tidak mengganggu fase akti
 | 2026-12-02 | Implementasi Fase 1.4: parser Rupiah & tanggal Indonesia di TS (`lib/parsers/`) dan Python (`services/ai/app/parsers/`), normalisasi ringan di FastAPI extractor, serta unit tests di Vitest dan Python unittest | Seluruh tes parser TS & Python lulus; fase 1 siap lanjut ke Fase 2 (validasi bisnis & halaman konfirmasi interaktif) |
 | 2026-12-02 | Implementasi Fase 2.1: validator bisnis TS (`lib/validators/receipt.ts`) dan Python (`services/ai/app/validators/receipt.py`), simpan `validation_warnings` saat scan + sorot baris item bermasalah di halaman konfirmasi, serta unit tests validator | Seluruh tes validator TS & Python lulus |
 | 2026-12-02 | Implementasi Fase 2.2: skema `lib/receipts/schemas.ts`, CRUD DB `updateReceiptForUser`/`confirmReceiptForUser`/`deleteReceiptForUser` (menjaga `ai_raw_json` utuh), API `/api/receipts/[id]` (`GET`/`PATCH`/`DELETE`) & `/confirm`, UI interaktif `ReceiptConfirmForm` (zoom 1x/2x, mobile toggle, tambah/hapus item, live warnings, modal batal aksesibel), serta tes integrasi | `pnpm lint/typecheck/test/build` lulus |
+| 2026-12-02 | Implementasi Fase 2.3: query filter + escape wildcard (`ReceiptListQuerySchema`), `listReceiptsForUser` + `GET /api/receipts`, halaman `/receipts` (pencarian, filter tanggal/kategori, paginasi, empty/loading/error state), halaman detail `/receipts/[id]` + `DeleteReceiptButton`, serta tes integrasi | `pnpm lint/typecheck/test/build` lulus |
