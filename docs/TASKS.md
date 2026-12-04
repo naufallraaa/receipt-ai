@@ -88,11 +88,11 @@ Kode `FR-xx` merujuk ke nomor kebutuhan fungsional di PRD.
 - [x] Halaman detail + edit + hapus (`/receipts/[id]`, modal hapus aksesibel) (FR-26, FR-29)
 
 ### 2.4 Pembatasan pemakaian
-- [ ] Rate limit per pengguna per hari (misalnya 10 scan) via `usage_counters`
-- [ ] Batas global harian untuk melindungi kuota
-- [ ] Cache berdasarkan hash gambar
-- [ ] `GET /api/usage` dan tampilan sisa kuota di UI
-- [ ] Pesan jelas saat batas tercapai (FR-15)
+- [x] Rate limit per pengguna per hari (default 10 scan) via `usage_counters` + RPC `consume_scan_quota`
+- [x] Batas global harian (default 200) untuk melindungi kuota
+- [x] Cache berdasarkan hash gambar per-user (`findCachedReceiptByHash`, tidak memotong kuota)
+- [x] `GET /api/usage` dan tampilan sisa kuota di UI (`QuotaNotice` di `/scan`, `/dashboard`, `/settings`)
+- [x] Pesan jelas saat batas tercapai (`429 RATE_LIMIT_EXCEEDED`, FR-15)
 
 **Selesai kalau:** alur scan -> konfirmasi -> simpan -> lihat di daftar berjalan end-to-end di HP, termasuk saat AI gagal.
 
@@ -172,3 +172,4 @@ Tulis ide, bug, dan pertanyaan terbuka di sini supaya tidak mengganggu fase akti
 | 2026-12-02 | Implementasi Fase 2.1: validator bisnis TS (`lib/validators/receipt.ts`) dan Python (`services/ai/app/validators/receipt.py`), simpan `validation_warnings` saat scan + sorot baris item bermasalah di halaman konfirmasi, serta unit tests validator | Seluruh tes validator TS & Python lulus |
 | 2026-12-02 | Implementasi Fase 2.2: skema `lib/receipts/schemas.ts`, CRUD DB `updateReceiptForUser`/`confirmReceiptForUser`/`deleteReceiptForUser` (menjaga `ai_raw_json` utuh), API `/api/receipts/[id]` (`GET`/`PATCH`/`DELETE`) & `/confirm`, UI interaktif `ReceiptConfirmForm` (zoom 1x/2x, mobile toggle, tambah/hapus item, live warnings, modal batal aksesibel), serta tes integrasi | `pnpm lint/typecheck/test/build` lulus |
 | 2026-12-02 | Implementasi Fase 2.3: query filter + escape wildcard (`ReceiptListQuerySchema`), `listReceiptsForUser` + `GET /api/receipts`, halaman `/receipts` (pencarian, filter tanggal/kategori, paginasi, empty/loading/error state), halaman detail `/receipts/[id]` + `DeleteReceiptButton`, serta tes integrasi | `pnpm lint/typecheck/test/build` lulus |
+| 2026-12-04 | Implementasi Fase 2.4: helper kuota harian WIB (`lib/usage/quota.ts`), cache hash gambar per-user (`findCachedReceiptByHash`), integrasi rate limit atomik & cache di `POST /api/receipts/scan`, endpoint `GET /api/usage`, komponen `QuotaNotice` di `/scan`, `/dashboard`, `/settings`, serta tes kuota & cache | Seluruh tugas Fase 2 (MVP) selesai di lokal; siap lanjut ke Fase 3.1 (Dashboard & Export CSV) |

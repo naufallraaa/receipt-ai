@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { extractReceiptWithAi } from "@/lib/ai/client";
 import type { ValidationWarning } from "@/lib/ai/schemas";
 import { requireApiUser } from "@/lib/auth/session";
-import { createReceiptDraft } from "@/lib/db/receipts";
+import { createReceiptDraft, findCachedReceiptByHash } from "@/lib/db/receipts";
 import {
   computeSha256Hex,
   createReceiptSignedUrl,
@@ -14,6 +14,7 @@ import {
   MAX_UPLOAD_BYTES,
   validateUploadedImage,
 } from "@/lib/upload/validation";
+import { consumeDailyScanQuota, getScanLimits } from "@/lib/usage/quota";
 import {
   dedupeValidationWarnings,
   validateReceiptBusinessRules,
@@ -109,6 +110,61 @@ export async function POST(request: Request) {
 
   try {
     const uploadHash = computeSha256Hex(bytes);
+
+    // 1. Reuse existing scan for the same user and identical image without burning quota
+    const cachedReceipt = await findCachedReceiptByHash(
+      supabase,
+      auth.user.id,
+      uploadHash
+    );
+    if (cachedReceipt) {
+      const signedUrl = await createReceiptSignedUrl(
+        supabase,
+        cachedReceipt.image_path
+      );
+
+      return NextResponse.json(
+        {
+          receiptId: cachedReceipt.id,
+          status: cachedReceipt.status,
+          cached: true,
+          fallbackMode: null,
+          lowConfidence: false,
+          signedUrl,
+          extraction: null,
+          validationWarnings: cachedReceipt.validation_warnings,
+          message:
+            "Foto struk yang sama sudah pernah dipindai sebelumnya. Membuka catatan terkait tanpa memakai kuota harian.",
+        },
+        { status: 200 }
+      );
+    }
+
+    // 2. Enforce atomic per-user and global daily scan limits (WIB)
+    const quota = await consumeDailyScanQuota(auth.user.id);
+    if (!quota.allowed) {
+      const { userDailyLimit } = getScanLimits();
+      const message =
+        quota.reason === "GLOBAL_LIMIT_REACHED"
+          ? "Kuota scan harian sistem sedang penuh. Silakan coba lagi setelah pukul 00.00 WIB."
+          : `Batas scan harian Anda (${userDailyLimit} scan per hari) sudah tercapai. Kuota diperbarui pukul 00.00 WIB.`;
+
+      return NextResponse.json(
+        {
+          error: {
+            code: "RATE_LIMIT_EXCEEDED",
+            message,
+            details: {
+              reason: quota.reason,
+              userRemaining: quota.userRemaining,
+            },
+          },
+        },
+        { status: 429 }
+      );
+    }
+
+    // 3. Upload private image and invoke FastAPI extraction worker
     const { imagePath } = await uploadReceiptImage(supabase, {
       userId: auth.user.id,
       bytes,
@@ -190,10 +246,11 @@ export async function POST(request: Request) {
 
     const dedupedWarnings = dedupeValidationWarnings(warnings);
 
+    // Store uploadHash (pre-FastAPI bytes) so identical future uploads hit cache cleanly
     const { receiptId } = await createReceiptDraft(supabase, {
       userId: auth.user.id,
       imagePath,
-      imageHash: aiResult.ok ? aiResult.data.meta.image_hash : uploadHash,
+      imageHash: uploadHash,
       extraction: aiResult.ok ? aiResult.data.extraction : null,
       aiModel: aiResult.ok ? aiResult.data.meta.ai_model : null,
       validationWarnings: dedupedWarnings,
@@ -205,6 +262,8 @@ export async function POST(request: Request) {
       {
         receiptId,
         status: "draft",
+        cached: false,
+        userRemaining: quota.userRemaining,
         fallbackMode: aiResult.ok ? null : "manual",
         lowConfidence,
         signedUrl,

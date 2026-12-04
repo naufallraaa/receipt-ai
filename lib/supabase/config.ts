@@ -14,6 +14,12 @@ export function hasSupabasePublicConfig(): boolean {
   return Boolean(url && anonKey);
 }
 
+export function hasSupabaseAdminConfig(): boolean {
+  return (
+    hasSupabasePublicConfig() && Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY)
+  );
+}
+
 export function getSupabasePublicConfig(): SupabasePublicConfig {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.SUPABASE_URL;
   const anonKey =

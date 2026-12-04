@@ -464,3 +464,39 @@ export async function listDraftReceiptsForUser(
 
   return (data ?? []) as ReceiptListItem[];
 }
+
+export interface CachedReceiptMatch {
+  id: string;
+  status: "draft" | "confirmed";
+  image_path: string;
+  validation_warnings: ValidationWarning[];
+}
+
+/**
+ * Looks up a previously scanned receipt for the same owner and image SHA-256 hash.
+ * Scoped strictly to userId to avoid leaking receipt data across accounts.
+ */
+export async function findCachedReceiptByHash(
+  supabase: SupabaseClient,
+  userId: string,
+  imageHash: string
+): Promise<CachedReceiptMatch | null> {
+  const { data, error } = await supabase
+    .from("receipts")
+    .select("id, status, image_path, validation_warnings")
+    .eq("user_id", userId)
+    .eq("image_hash", imageHash)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(`Gagal memeriksa cache gambar struk: ${error.message}`);
+  }
+
+  if (!data) {
+    return null;
+  }
+
+  return data as CachedReceiptMatch;
+}

@@ -6,6 +6,8 @@ const mockRemove = vi.fn();
 const mockCreateSignedUrl = vi.fn();
 const mockExtractReceiptWithAi = vi.fn();
 const mockCreateReceiptDraft = vi.fn();
+const mockFindCachedReceiptByHash = vi.fn();
+const mockConsumeDailyScanQuota = vi.fn();
 
 vi.mock("@/lib/auth/session", () => ({
   requireApiUser: () => mockRequireApiUser(),
@@ -30,6 +32,16 @@ vi.mock("@/lib/ai/client", () => ({
 vi.mock("@/lib/db/receipts", () => ({
   createReceiptDraft: (supabase: unknown, params: unknown) =>
     mockCreateReceiptDraft(supabase, params),
+  findCachedReceiptByHash: (
+    supabase: unknown,
+    userId: unknown,
+    imageHash: unknown
+  ) => mockFindCachedReceiptByHash(supabase, userId, imageHash),
+}));
+
+vi.mock("@/lib/usage/quota", () => ({
+  consumeDailyScanQuota: (userId: unknown) => mockConsumeDailyScanQuota(userId),
+  getScanLimits: () => ({ userDailyLimit: 10, globalDailyLimit: 200 }),
 }));
 
 import { POST } from "@/app/api/receipts/scan/route";
@@ -63,6 +75,13 @@ describe("POST /api/receipts/scan full Fase 1.3 flow", () => {
     });
     mockCreateReceiptDraft.mockResolvedValue({
       receiptId: "receipt-uuid-1",
+    });
+    mockFindCachedReceiptByHash.mockResolvedValue(null);
+    mockConsumeDailyScanQuota.mockResolvedValue({
+      allowed: true,
+      reason: "OK",
+      userRemaining: 9,
+      globalRemaining: 199,
     });
   });
 
@@ -313,5 +332,69 @@ describe("POST /api/receipts/scan full Fase 1.3 flow", () => {
     expect(
       savedArgs.validationWarnings.some((w) => w.code === "TOTAL_MISMATCH")
     ).toBe(true);
+  });
+
+  it("returns cached receipt on identical image_hash without burning quota or calling AI", async () => {
+    mockFindCachedReceiptByHash.mockResolvedValue({
+      id: "cached-receipt-99",
+      status: "confirmed",
+      image_path: "user-123/existing.jpg",
+      validation_warnings: [],
+    });
+
+    const response = await POST(makeValidJpegRequest());
+    expect(response.status).toBe(200);
+
+    const body = (await response.json()) as {
+      receiptId: string;
+      status: string;
+      cached: boolean;
+    };
+    expect(body.receiptId).toBe("cached-receipt-99");
+    expect(body.status).toBe("confirmed");
+    expect(body.cached).toBe(true);
+    expect(mockConsumeDailyScanQuota).not.toHaveBeenCalled();
+    expect(mockUpload).not.toHaveBeenCalled();
+    expect(mockExtractReceiptWithAi).not.toHaveBeenCalled();
+  });
+
+  it("returns 429 RATE_LIMIT_EXCEEDED when user daily limit is reached", async () => {
+    mockConsumeDailyScanQuota.mockResolvedValue({
+      allowed: false,
+      reason: "USER_LIMIT_REACHED",
+      userRemaining: 0,
+      globalRemaining: 120,
+    });
+
+    const response = await POST(makeValidJpegRequest());
+    expect(response.status).toBe(429);
+
+    const body = (await response.json()) as {
+      error: { code: string; message: string };
+    };
+    expect(body.error.code).toBe("RATE_LIMIT_EXCEEDED");
+    expect(body.error.message).toContain("10 scan per hari");
+    expect(mockUpload).not.toHaveBeenCalled();
+    expect(mockExtractReceiptWithAi).not.toHaveBeenCalled();
+  });
+
+  it("returns 429 RATE_LIMIT_EXCEEDED when global daily limit is reached", async () => {
+    mockConsumeDailyScanQuota.mockResolvedValue({
+      allowed: false,
+      reason: "GLOBAL_LIMIT_REACHED",
+      userRemaining: 8,
+      globalRemaining: 0,
+    });
+
+    const response = await POST(makeValidJpegRequest());
+    expect(response.status).toBe(429);
+
+    const body = (await response.json()) as {
+      error: { code: string; message: string };
+    };
+    expect(body.error.code).toBe("RATE_LIMIT_EXCEEDED");
+    expect(body.error.message).toContain("sistem sedang penuh");
+    expect(mockUpload).not.toHaveBeenCalled();
+    expect(mockExtractReceiptWithAi).not.toHaveBeenCalled();
   });
 });

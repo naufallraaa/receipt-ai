@@ -1,8 +1,20 @@
 import Link from "next/link";
+import { QuotaNotice } from "@/components/usage/QuotaNotice";
 import { requirePageUser } from "@/lib/auth/session";
+import {
+  getDailyUsageForUser,
+  type DailyUsageSummary,
+} from "@/lib/usage/quota";
 
 export default async function DashboardPage() {
   const user = await requirePageUser();
+
+  let usage: DailyUsageSummary | null = null;
+  try {
+    usage = await getDailyUsageForUser(user.id);
+  } catch {
+    usage = null;
+  }
 
   return (
     <div className="space-y-6">
@@ -14,6 +26,8 @@ export default async function DashboardPage() {
           Masuk sebagai <span className="font-mono text-ink">{user.email}</span>
         </p>
       </div>
+
+      {usage ? <QuotaNotice usage={usage} /> : null}
 
       <section
         aria-labelledby="empty-dashboard-heading"

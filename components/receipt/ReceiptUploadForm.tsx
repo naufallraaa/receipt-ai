@@ -9,7 +9,8 @@ import {
 
 interface ScanSuccessPayload {
   receiptId: string;
-  status: "draft";
+  status: "draft" | "confirmed";
+  cached?: boolean;
   fallbackMode: "manual" | null;
   lowConfidence: boolean;
   signedUrl: string;
@@ -125,11 +126,16 @@ export function ReceiptUploadForm() {
       if (!response.ok) {
         const apiError = "error" in payload ? payload.error : undefined;
         setStage("ready");
-        setErrorTitle(
-          apiError?.code === "NOT_A_RECEIPT"
-            ? "Foto bukan struk belanja"
-            : "Gagal memproses struk"
-        );
+        if (apiError?.code === "NOT_A_RECEIPT") {
+          setErrorTitle("Foto bukan struk belanja");
+        } else if (
+          response.status === 429 ||
+          apiError?.code === "RATE_LIMIT_EXCEEDED"
+        ) {
+          setErrorTitle("Batas scan harian tercapai");
+        } else {
+          setErrorTitle("Gagal memproses struk");
+        }
         setErrorMessage(
           apiError?.message ??
             "Gagal memproses foto struk. Silakan coba kembali."
@@ -138,7 +144,11 @@ export function ReceiptUploadForm() {
       }
 
       const successPayload = payload as ScanSuccessPayload;
-      router.push(`/receipts/${successPayload.receiptId}/confirm`);
+      if (successPayload.cached && successPayload.status === "confirmed") {
+        router.push(`/receipts/${successPayload.receiptId}`);
+      } else {
+        router.push(`/receipts/${successPayload.receiptId}/confirm`);
+      }
     } catch {
       // Preserve selected file and preview so user can retry without losing the photo
       setStage("ready");

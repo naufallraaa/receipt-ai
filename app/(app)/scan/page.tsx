@@ -1,6 +1,21 @@
 import { ReceiptUploadForm } from "@/components/receipt/ReceiptUploadForm";
+import { QuotaNotice } from "@/components/usage/QuotaNotice";
+import { requirePageUser } from "@/lib/auth/session";
+import {
+  getDailyUsageForUser,
+  type DailyUsageSummary,
+} from "@/lib/usage/quota";
 
-export default function ScanPage() {
+export default async function ScanPage() {
+  const user = await requirePageUser();
+
+  let usage: DailyUsageSummary | null = null;
+  try {
+    usage = await getDailyUsageForUser(user.id);
+  } catch {
+    usage = null;
+  }
+
   return (
     <div className="mx-auto max-w-xl space-y-6">
       <div className="space-y-1">
@@ -11,6 +26,8 @@ export default function ScanPage() {
           Ambil foto dari kamera atau pilih gambar struk dari galeri perangkat.
         </p>
       </div>
+
+      {usage ? <QuotaNotice usage={usage} /> : null}
 
       <ReceiptUploadForm />
     </div>

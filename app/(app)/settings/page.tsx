@@ -1,8 +1,20 @@
 import { logoutAction } from "@/app/(auth)/actions";
+import { QuotaNotice } from "@/components/usage/QuotaNotice";
 import { requirePageUser } from "@/lib/auth/session";
+import {
+  getDailyUsageForUser,
+  type DailyUsageSummary,
+} from "@/lib/usage/quota";
 
 export default async function SettingsPage() {
   const user = await requirePageUser();
+
+  let usage: DailyUsageSummary | null = null;
+  try {
+    usage = await getDailyUsageForUser(user.id);
+  } catch {
+    usage = null;
+  }
 
   return (
     <div className="mx-auto max-w-xl space-y-6">
@@ -11,9 +23,18 @@ export default async function SettingsPage() {
           Pengaturan
         </h1>
         <p className="text-sm text-muted">
-          Informasi akun, sesi masuk, dan ringkasan privasi pemrosesan struk.
+          Informasi akun, kuota pemakaian harian, dan ringkasan privasi.
         </p>
       </div>
+
+      {usage ? (
+        <section className="rounded-[10px] border border-hairline bg-surface p-6">
+          <h2 className="mb-3 text-base font-semibold text-ink">
+            Kuota Scan Harian
+          </h2>
+          <QuotaNotice usage={usage} />
+        </section>
+      ) : null}
 
       <section className="rounded-[10px] border border-hairline bg-surface p-6">
         <h2 className="text-base font-semibold text-ink">Akun Aktif</h2>
