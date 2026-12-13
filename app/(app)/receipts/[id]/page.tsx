@@ -61,13 +61,19 @@ export default async function ReceiptDetailPage({
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
             href="/receipts"
-            className="inline-flex min-h-[44px] items-center justify-center rounded-[6px] border border-control bg-surface px-4 py-2 text-sm font-medium text-ink transition-colors duration-150 hover:bg-subtle"
+            className="inline-flex h-11 items-center justify-center rounded-[6px] border border-control bg-surface px-4 text-sm font-medium text-ink transition-colors duration-150 hover:bg-subtle"
           >
             Kembali
           </Link>
           <Link
+            href={`/receipts/${receipt.id}/split`}
+            className="inline-flex h-11 items-center justify-center rounded-[6px] border border-control bg-surface px-4 text-sm font-medium text-ink transition-colors duration-150 hover:bg-subtle"
+          >
+            Split Bill
+          </Link>
+          <Link
             href={`/receipts/${receipt.id}/confirm`}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-[6px] bg-money px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-money-hover"
+            className="inline-flex h-11 items-center justify-center rounded-[6px] bg-money px-4 text-sm font-medium text-white transition-colors duration-150 hover:bg-money-hover"
           >
             Edit Struk
           </Link>

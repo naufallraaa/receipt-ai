@@ -142,7 +142,7 @@ Kode `FR-xx` merujuk ke nomor kebutuhan fungsional di PRD.
 
 - [x] Feedback loop: simpan pasangan (hasil AI, hasil koreksi), pakai sebagai contoh few-shot
 - [x] Deteksi struk duplikat (hash gambar + toko + tanggal + total)
-- [ ] Split bill: tandai item per orang
+- [x] Split bill: tandai item per orang
 - [ ] Kategorisasi yang belajar dari koreksi pengguna
 - [x] PWA (manifest + service worker)
 - [ ] Tes E2E Playwright untuk alur utama
@@ -181,3 +181,4 @@ Tulis ide, bug, dan pertanyaan terbuka di sini supaya tidak mengganggu fase akti
 | 2026-12-13 | Poles live & PWA: perbarui model Gemini ke `gemini-3.5-flash-lite`/`gemini-3.5-flash` + skema tipis `GeminiReceiptResponseSchema`, perbaiki anti cache-poisoning draf gagal AI, tambah Google OAuth, poles presisi UI (KPI strip, alignment form, landing preview), dan tambah PWA (`app/manifest.ts`, ikon PNG/SVG, `public/sw.js` aman tanpa cache API/auth, `/offline`, kartu install di `/settings`) | Alur end-to-end live terbukti lulus (`gemini-3.5-flash-lite`, ~2,46s); seluruh tes Vitest & Python lulus |
 | 2026-12-13 | Polish fitur: preset rentang tanggal 1-klik WIB (`lib/stats/presets.ts`) di `/dashboard` & `/receipts` serta deteksi struk duplikat pintar (toko normalisasi + tanggal + total) di `lib/db/receipts.ts`, `/api/receipts/[id]`, dan banner peringatan di `ReceiptConfirmForm.tsx` | Seluruh unit test preset & duplikat lulus |
 | 2026-12-13 | Implementasi Feedback Loop AI (`lib/ai/feedback.ts`, `GET /api/feedback/export`, kartu `AiFeedbackCard` di `/settings`, proteksi `/api/feedback` di `routes.ts`, serta tes `tests/feedback-loop.test.ts`) | Menghitung % Total Tanpa Edit, rata-rata koreksi/struk, akurasi 4 field, dan ekspor JSON pasangan `(ai_prediction, user_corrected)` untuk bahan few-shot |
+| 2026-12-13 | Implementasi Split Bill (`lib/split-bill/calculator.ts`, `components/receipt/SplitBillPanel.tsx`, `/receipts/[id]/split`, tautan dari detail struk, serta tes `tests/split-bill.test.ts`) | Mendukung item personal & patungan multi-orang, pajak/service/diskon proporsional atau bagi rata, pembulatan integer Rupiah largest-remainder tanpa selisih, dan salin ringkasan WhatsApp |
