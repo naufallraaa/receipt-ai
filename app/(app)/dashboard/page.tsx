@@ -60,9 +60,13 @@ export default async function DashboardPage({
     : `${formatIndonesianDate(activeRange.from)} s.d. ${formatIndonesianDate(activeRange.to)}`;
 
   const exportCsvHref = buildExportCsvHref(activeRange.from, activeRange.to);
+  const averagePerReceipt =
+    summary.receiptCount > 0
+      ? Math.round(summary.periodTotal / summary.receiptCount)
+      : 0;
 
   return (
-    <div className="space-y-6 pb-20">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <h1 className="text-xl font-semibold tracking-tight text-ink sm:text-2xl">
@@ -75,14 +79,14 @@ export default async function DashboardPage({
           {summary.hasAnyConfirmedReceipt ? (
             <a
               href={exportCsvHref}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-[6px] border border-control bg-surface px-4 py-2 text-sm font-medium text-ink transition-colors duration-150 hover:bg-subtle"
+              className="inline-flex h-11 items-center justify-center rounded-[6px] border border-control bg-surface px-4 text-sm font-medium text-ink transition-colors duration-150 hover:bg-subtle"
             >
               Export CSV
             </a>
           ) : null}
           <Link
             href="/scan"
-            className="inline-flex min-h-[44px] items-center justify-center rounded-[6px] bg-money px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-money-hover"
+            className="hidden h-11 items-center justify-center rounded-[6px] bg-money px-4 text-sm font-medium text-white transition-colors duration-150 hover:bg-money-hover md:inline-flex"
           >
             Scan Struk
           </Link>
@@ -110,13 +114,13 @@ export default async function DashboardPage({
           <div className="mt-5 flex flex-wrap gap-3">
             <Link
               href="/scan"
-              className="inline-flex min-h-[44px] items-center justify-center rounded-[6px] bg-money px-4 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-money-hover"
+              className="inline-flex h-11 items-center justify-center rounded-[6px] bg-money px-4 text-sm font-medium text-white transition-colors duration-150 hover:bg-money-hover"
             >
               Scan Struk Pertama
             </Link>
             <Link
               href="/receipts"
-              className="inline-flex min-h-[44px] items-center justify-center rounded-[6px] border border-control bg-surface px-4 py-2.5 text-sm font-medium text-ink transition-colors duration-150 hover:bg-subtle"
+              className="inline-flex h-11 items-center justify-center rounded-[6px] border border-control bg-surface px-4 text-sm font-medium text-ink transition-colors duration-150 hover:bg-subtle"
             >
               Lihat Riwayat
             </Link>
@@ -125,109 +129,120 @@ export default async function DashboardPage({
       ) : (
         <>
           <section
-            aria-labelledby="date-filter-heading"
-            className="rounded-[10px] border border-hairline bg-surface p-4"
-          >
-            <h2 id="date-filter-heading" className="sr-only">
-              Filter rentang tanggal
-            </h2>
-            <form
-              method="GET"
-              action="/dashboard"
-              className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-end"
-            >
-              <div className="space-y-1">
-                <label
-                  htmlFor="dashboard-from"
-                  className="block text-[13px] font-medium text-muted"
-                >
-                  Dari tanggal
-                </label>
-                <input
-                  id="dashboard-from"
-                  name="from"
-                  type="date"
-                  defaultValue={activeRange.from}
-                  className="min-h-[44px] w-full rounded-[6px] border border-control bg-surface px-3 py-2 text-base text-ink sm:text-sm"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label
-                  htmlFor="dashboard-to"
-                  className="block text-[13px] font-medium text-muted"
-                >
-                  Sampai tanggal
-                </label>
-                <input
-                  id="dashboard-to"
-                  name="to"
-                  type="date"
-                  defaultValue={activeRange.to}
-                  className="min-h-[44px] w-full rounded-[6px] border border-control bg-surface px-3 py-2 text-base text-ink sm:text-sm"
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="inline-flex min-h-[44px] items-center justify-center rounded-[6px] bg-money px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-money-hover"
-              >
-                Terapkan
-              </button>
-
-              {!activeRange.isDefaultRange ? (
-                <Link
-                  href="/dashboard"
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-[6px] border border-control bg-surface px-4 py-2 text-sm font-medium text-ink transition-colors duration-150 hover:bg-subtle"
-                >
-                  Bulan Ini
-                </Link>
-              ) : null}
-            </form>
-
-            {queryErrorMessage ? (
-              <p role="alert" className="mt-2.5 text-sm text-danger-text">
-                {queryErrorMessage}
-              </p>
-            ) : null}
-          </section>
-
-          <section
             aria-labelledby="period-summary-heading"
-            className="rounded-[10px] border border-hairline bg-surface p-5"
+            className="overflow-hidden rounded-[10px] border border-hairline bg-surface"
           >
-            <h2
-              id="period-summary-heading"
-              className="text-[13px] font-medium text-muted"
-            >
-              Total pengeluaran periode terpilih
+            <h2 id="period-summary-heading" className="sr-only">
+              Ringkasan pengeluaran periode terpilih
             </h2>
-            <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-2">
-              <p className="font-mono text-2xl font-semibold tracking-tight text-ink tabular-nums sm:text-3xl">
-                {formatRupiah(summary.periodTotal)}
-              </p>
-              <p className="font-mono text-sm text-muted tabular-nums">
-                {summary.receiptCount} struk terkonfirmasi
-              </p>
+
+            <div className="grid grid-cols-1 divide-y divide-hairline sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+              <div className="p-5">
+                <p className="text-[13px] font-medium text-muted">
+                  Total pengeluaran
+                </p>
+                <p className="mt-1.5 font-mono text-2xl font-semibold tracking-tight text-ink tabular-nums sm:text-[26px]">
+                  {formatRupiah(summary.periodTotal)}
+                </p>
+              </div>
+
+              <div className="p-5">
+                <p className="text-[13px] font-medium text-muted">
+                  Struk terkonfirmasi
+                </p>
+                <p className="mt-1.5 font-mono text-2xl font-semibold tracking-tight text-ink tabular-nums sm:text-[26px]">
+                  {summary.receiptCount}
+                </p>
+                <p className="mt-1 font-mono text-xs text-muted tabular-nums">
+                  {summary.receiptCount > 0
+                    ? `Rata-rata ${formatRupiah(averagePerReceipt)}/struk`
+                    : "Tidak ada transaksi di periode ini"}
+                </p>
+              </div>
+
+              <div className="p-5">
+                <p className="text-[13px] font-medium text-muted">
+                  Kategori terbesar
+                </p>
+                {summary.byCategory[0] ? (
+                  <>
+                    <p className="mt-1.5 truncate text-lg font-semibold text-ink">
+                      {summary.byCategory[0].category}
+                    </p>
+                    <p className="mt-1 font-mono text-xs text-muted tabular-nums">
+                      {formatRupiah(summary.byCategory[0].total)} (
+                      {summary.byCategory[0].percentage}%)
+                    </p>
+                  </>
+                ) : (
+                  <p className="mt-1.5 text-sm text-muted">
+                    Belum ada data di rentang ini
+                  </p>
+                )}
+              </div>
             </div>
-            {summary.byCategory[0] ? (
-              <p className="mt-2 text-xs text-muted">
-                Kategori terbesar:{" "}
-                <span className="font-medium text-ink">
-                  {summary.byCategory[0].category}
-                </span>{" "}
-                ({summary.byCategory[0].percentage}%)
-              </p>
-            ) : (
-              <p className="mt-2 text-xs text-muted">
-                Tidak ada struk terkonfirmasi pada rentang tanggal ini. Ubah
-                rentang tanggal atau{" "}
-                <Link href="/dashboard" className="underline text-money">
-                  kembali ke bulan ini
-                </Link>
-                .
-              </p>
-            )}
+
+            <div className="border-t border-hairline bg-canvas/60 px-5 py-3.5">
+              <form
+                method="GET"
+                action="/dashboard"
+                className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-end"
+              >
+                <div className="space-y-1">
+                  <label
+                    htmlFor="dashboard-from"
+                    className="block text-[13px] font-medium text-muted"
+                  >
+                    Dari tanggal
+                  </label>
+                  <input
+                    id="dashboard-from"
+                    name="from"
+                    type="date"
+                    defaultValue={activeRange.from}
+                    className="h-11 w-full rounded-[6px] border border-control bg-surface px-3 font-mono text-base text-ink sm:text-sm"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label
+                    htmlFor="dashboard-to"
+                    className="block text-[13px] font-medium text-muted"
+                  >
+                    Sampai tanggal
+                  </label>
+                  <input
+                    id="dashboard-to"
+                    name="to"
+                    type="date"
+                    defaultValue={activeRange.to}
+                    className="h-11 w-full rounded-[6px] border border-control bg-surface px-3 font-mono text-base text-ink sm:text-sm"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="inline-flex h-11 cursor-pointer items-center justify-center rounded-[6px] bg-money px-4 text-sm font-medium text-white transition-colors duration-150 hover:bg-money-hover"
+                >
+                  Terapkan
+                </button>
+
+                {!activeRange.isDefaultRange ? (
+                  <Link
+                    href="/dashboard"
+                    className="inline-flex h-11 items-center justify-center rounded-[6px] border border-control bg-surface px-4 text-sm font-medium text-ink transition-colors duration-150 hover:bg-subtle"
+                  >
+                    Bulan Ini
+                  </Link>
+                ) : null}
+              </form>
+
+              {queryErrorMessage ? (
+                <p role="alert" className="mt-2.5 text-sm text-danger-text">
+                  {queryErrorMessage}
+                </p>
+              ) : null}
+            </div>
           </section>
 
           <DashboardCharts
@@ -241,26 +256,28 @@ export default async function DashboardPage({
               aria-labelledby="top-merchants-heading"
               className="rounded-[10px] border border-hairline bg-surface p-5"
             >
-              <h2
-                id="top-merchants-heading"
-                className="text-base font-semibold text-ink"
-              >
-                5 Toko Teratas
-              </h2>
-              <p className="mt-0.5 text-xs text-muted">
-                Berdasarkan total belanja pada periode terpilih
-              </p>
+              <div className="border-b border-hairline pb-3">
+                <h2
+                  id="top-merchants-heading"
+                  className="text-base font-semibold text-ink"
+                >
+                  5 Toko Teratas
+                </h2>
+                <p className="mt-0.5 text-xs text-muted">
+                  Berdasarkan total belanja pada periode terpilih
+                </p>
+              </div>
 
               {summary.topMerchants.length === 0 ? (
                 <p className="mt-4 text-sm text-muted">
                   Belum ada data toko pada rentang tanggal ini.
                 </p>
               ) : (
-                <ul className="mt-4 divide-y divide-hairline">
+                <ul className="mt-3 divide-y divide-hairline">
                   {summary.topMerchants.map((merchant, idx) => (
                     <li
                       key={`${merchant.merchant}-${idx}`}
-                      className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
+                      className="flex items-center justify-between gap-3 py-2.5 first:pt-1 last:pb-0"
                     >
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium text-ink">
@@ -270,7 +287,7 @@ export default async function DashboardPage({
                           {merchant.count} transaksi
                         </p>
                       </div>
-                      <p className="shrink-0 font-mono text-sm font-medium text-ink tabular-nums">
+                      <p className="shrink-0 text-right font-mono text-sm font-medium text-ink tabular-nums">
                         {formatRupiah(merchant.total)}
                       </p>
                     </li>
@@ -283,7 +300,7 @@ export default async function DashboardPage({
               aria-labelledby="recent-receipts-heading"
               className="rounded-[10px] border border-hairline bg-surface p-5"
             >
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center justify-between gap-2 border-b border-hairline pb-3">
                 <div>
                   <h2
                     id="recent-receipts-heading"
@@ -297,18 +314,18 @@ export default async function DashboardPage({
                 </div>
                 <Link
                   href="/receipts"
-                  className="inline-flex min-h-[44px] items-center text-sm font-medium text-money hover:underline"
+                  className="inline-flex h-11 items-center text-sm font-medium text-money hover:underline"
                 >
-                  Lihat semua struk
+                  Lihat semua
                 </Link>
               </div>
 
-              <ul className="mt-3 divide-y divide-hairline">
+              <ul className="mt-2 divide-y divide-hairline">
                 {summary.recentReceipts.map((receipt) => (
-                  <li key={receipt.id} className="py-2.5 first:pt-0 last:pb-0">
+                  <li key={receipt.id} className="py-1.5 first:pt-1 last:pb-0">
                     <Link
                       href={`/receipts/${receipt.id}`}
-                      className="flex items-center justify-between gap-3 rounded-[6px] py-1 transition-colors duration-150 hover:bg-subtle"
+                      className="-mx-2 flex items-center justify-between gap-3 rounded-[6px] px-2 py-2 transition-colors duration-150 hover:bg-subtle"
                     >
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium text-ink">
@@ -321,7 +338,7 @@ export default async function DashboardPage({
                           · {receipt.category ?? "Lainnya"}
                         </p>
                       </div>
-                      <p className="shrink-0 font-mono text-sm font-medium text-ink tabular-nums">
+                      <p className="shrink-0 text-right font-mono text-sm font-medium text-ink tabular-nums">
                         {receipt.total !== null
                           ? formatRupiah(receipt.total)
                           : "-"}

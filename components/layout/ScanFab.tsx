@@ -14,7 +14,7 @@ export function ScanFab() {
   return (
     <Link
       href="/scan"
-      className="fixed right-5 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-30 inline-flex min-h-[48px] items-center gap-2 rounded-full bg-money px-4.5 py-3 text-sm font-medium text-white shadow-[0_4px_12px_rgba(28,25,23,0.14)] transition-colors duration-150 hover:bg-money-hover"
+      className="fixed right-5 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-30 inline-flex min-h-[48px] items-center gap-2 rounded-full bg-money px-4.5 py-3 text-sm font-medium text-white shadow-[0_4px_12px_rgba(28,25,23,0.14)] transition-colors duration-150 hover:bg-money-hover md:hidden"
     >
       <svg
         aria-hidden="true"

@@ -33,10 +33,10 @@ function formatCompactRupiah(value: number): string {
 }
 
 function truncateCategoryLabel(label: string): string {
-  if (label.length <= 16) {
+  if (label.length <= 17) {
     return label;
   }
-  return `${label.slice(0, 15)}...`;
+  return `${label.slice(0, 16)}...`;
 }
 
 interface CustomTooltipPayloadItem {
@@ -106,16 +106,16 @@ export function DashboardCharts({
   monthlyTrend,
   periodHeading,
 }: DashboardChartsProps) {
-  const categoryChartHeight = Math.max(220, byCategory.length * 42 + 24);
+  const categoryChartHeight = Math.max(180, byCategory.length * 46 + 24);
   const hasTrendData = monthlyTrend.some((point) => point.total > 0);
 
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       <section
         aria-labelledby="category-chart-heading"
-        className="rounded-[10px] border border-hairline bg-surface p-5"
+        className="flex flex-col rounded-[10px] border border-hairline bg-surface p-5"
       >
-        <div className="space-y-0.5">
+        <div className="space-y-0.5 border-b border-hairline pb-3">
           <h2
             id="category-chart-heading"
             className="text-base font-semibold text-ink"
@@ -126,64 +126,68 @@ export function DashboardCharts({
         </div>
 
         {byCategory.length === 0 ? (
-          <p className="mt-6 text-sm text-muted">
-            Belum ada pengeluaran terkonfirmasi pada rentang tanggal ini.
-          </p>
+          <div className="flex flex-1 items-center py-8">
+            <p className="text-sm text-muted">
+              Belum ada pengeluaran terkonfirmasi pada rentang tanggal ini.
+            </p>
+          </div>
         ) : (
-          <div
-            className="mt-4 w-full"
-            style={{ height: `${categoryChartHeight}px` }}
-          >
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={byCategory}
-                layout="vertical"
-                margin={{ top: 4, right: 16, left: 4, bottom: 4 }}
-              >
-                <CartesianGrid
-                  stroke="#E5E3DC"
-                  strokeDasharray="3 3"
-                  horizontal={false}
-                />
-                <XAxis
-                  type="number"
-                  tickFormatter={(val: number) => formatCompactRupiah(val)}
-                  tick={{ fill: "#57534E", fontSize: 11 }}
-                  axisLine={{ stroke: "#E5E3DC" }}
-                  tickLine={false}
-                />
-                <YAxis
-                  type="category"
-                  dataKey="category"
-                  width={126}
-                  tickFormatter={truncateCategoryLabel}
-                  tick={{ fill: "#1C1917", fontSize: 12 }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <Tooltip
-                  cursor={{ fill: "#F3F1EC" }}
-                  content={<CategoryTooltip />}
-                />
-                <Bar dataKey="total" radius={[0, 4, 4, 0]} maxBarSize={24}>
-                  {byCategory.map((entry, index) => (
-                    <Cell
-                      key={entry.category}
-                      fill={index === 0 ? "#1B5E3F" : "#78716C"}
-                    />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+          <div className="mt-4 flex flex-1 flex-col justify-center">
+            <div
+              className="w-full"
+              style={{ height: `${categoryChartHeight}px` }}
+            >
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={byCategory}
+                  layout="vertical"
+                  margin={{ top: 4, right: 20, left: 0, bottom: 4 }}
+                >
+                  <CartesianGrid
+                    stroke="#E5E3DC"
+                    strokeDasharray="3 3"
+                    horizontal={false}
+                  />
+                  <XAxis
+                    type="number"
+                    tickFormatter={(val: number) => formatCompactRupiah(val)}
+                    tick={{ fill: "#57534E", fontSize: 11 }}
+                    axisLine={{ stroke: "#E5E3DC" }}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    type="category"
+                    dataKey="category"
+                    width={132}
+                    tickFormatter={truncateCategoryLabel}
+                    tick={{ fill: "#1C1917", fontSize: 12 }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <Tooltip
+                    cursor={{ fill: "#F3F1EC" }}
+                    content={<CategoryTooltip />}
+                  />
+                  <Bar dataKey="total" radius={[0, 4, 4, 0]} barSize={26}>
+                    {byCategory.map((entry, index) => (
+                      <Cell
+                        key={entry.category}
+                        fill={index === 0 ? "#1B5E3F" : "#78716C"}
+                      />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
           </div>
         )}
       </section>
 
       <section
         aria-labelledby="trend-chart-heading"
-        className="rounded-[10px] border border-hairline bg-surface p-5"
+        className="flex flex-col rounded-[10px] border border-hairline bg-surface p-5"
       >
-        <div className="space-y-0.5">
+        <div className="space-y-0.5 border-b border-hairline pb-3">
           <h2
             id="trend-chart-heading"
             className="text-base font-semibold text-ink"
@@ -196,45 +200,51 @@ export function DashboardCharts({
         </div>
 
         {!hasTrendData ? (
-          <p className="mt-6 text-sm text-muted">
-            Belum ada riwayat pengeluaran dalam 6 bulan terakhir.
-          </p>
+          <div className="flex flex-1 items-center py-8">
+            <p className="text-sm text-muted">
+              Belum ada riwayat pengeluaran dalam 6 bulan terakhir.
+            </p>
+          </div>
         ) : (
-          <div className="mt-4 h-[240px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart
-                data={monthlyTrend}
-                margin={{ top: 10, right: 16, left: 4, bottom: 4 }}
-              >
-                <CartesianGrid
-                  stroke="#E5E3DC"
-                  strokeDasharray="3 3"
-                  vertical={false}
-                />
-                <XAxis
-                  dataKey="label"
-                  tick={{ fill: "#57534E", fontSize: 11 }}
-                  axisLine={{ stroke: "#E5E3DC" }}
-                  tickLine={false}
-                />
-                <YAxis
-                  width={68}
-                  tickFormatter={(val: number) => formatCompactRupiah(val)}
-                  tick={{ fill: "#57534E", fontSize: 11 }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <Tooltip content={<MonthlyTooltip />} />
-                <Line
-                  type="monotone"
-                  dataKey="total"
-                  stroke="#1B5E3F"
-                  strokeWidth={2}
-                  dot={{ r: 3, fill: "#1B5E3F", strokeWidth: 0 }}
-                  activeDot={{ r: 5, fill: "#144830", strokeWidth: 0 }}
-                />
-              </LineChart>
-            </ResponsiveContainer>
+          <div className="mt-4 flex flex-1 flex-col justify-center">
+            <div className="h-[220px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart
+                  data={monthlyTrend}
+                  margin={{ top: 12, right: 16, left: 0, bottom: 4 }}
+                >
+                  <CartesianGrid
+                    stroke="#E5E3DC"
+                    strokeDasharray="3 3"
+                    vertical={false}
+                  />
+                  <XAxis
+                    dataKey="label"
+                    padding={{ left: 12, right: 12 }}
+                    tick={{ fill: "#57534E", fontSize: 11 }}
+                    axisLine={{ stroke: "#E5E3DC" }}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    width={72}
+                    domain={[0, "auto"]}
+                    tickFormatter={(val: number) => formatCompactRupiah(val)}
+                    tick={{ fill: "#57534E", fontSize: 11 }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <Tooltip content={<MonthlyTooltip />} />
+                  <Line
+                    type="monotone"
+                    dataKey="total"
+                    stroke="#1B5E3F"
+                    strokeWidth={2}
+                    dot={{ r: 3.5, fill: "#1B5E3F", strokeWidth: 0 }}
+                    activeDot={{ r: 5.5, fill: "#144830", strokeWidth: 0 }}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
           </div>
         )}
       </section>

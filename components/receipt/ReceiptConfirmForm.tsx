@@ -581,7 +581,7 @@ export function ReceiptConfirmForm({
                   Toko / Merchant
                 </label>
                 {merchantNeedsReview ? (
-                  <span className="rounded bg-warn-bg px-2 py-0.5 text-xs font-medium text-warn-text">
+                  <span className="rounded-full bg-warn-bg px-2.5 py-0.5 text-xs font-medium text-warn-text">
                     Perlu diperiksa
                   </span>
                 ) : null}
@@ -609,7 +609,7 @@ export function ReceiptConfirmForm({
                   Tanggal Transaksi
                 </label>
                 {dateNeedsReview ? (
-                  <span className="rounded bg-warn-bg px-2 py-0.5 text-xs font-medium text-warn-text">
+                  <span className="rounded-full bg-warn-bg px-2.5 py-0.5 text-xs font-medium text-warn-text">
                     Perlu diperiksa
                   </span>
                 ) : null}
@@ -636,7 +636,7 @@ export function ReceiptConfirmForm({
                   Kategori
                 </label>
                 {categoryNeedsReview ? (
-                  <span className="rounded bg-warn-bg px-2 py-0.5 text-xs font-medium text-warn-text">
+                  <span className="rounded-full bg-warn-bg px-2.5 py-0.5 text-xs font-medium text-warn-text">
                     Perlu diperiksa
                   </span>
                 ) : null}
@@ -693,7 +693,7 @@ export function ReceiptConfirmForm({
                           : "space-y-3 rounded-[6px] border border-hairline bg-canvas p-3.5"
                       }
                     >
-                      <div className="flex items-start gap-2">
+                      <div className="flex items-end gap-2">
                         <div className="flex-1 space-y-1">
                           <label
                             htmlFor={`item-name-${item.localId}`}
@@ -713,20 +713,20 @@ export function ReceiptConfirmForm({
                               )
                             }
                             placeholder="Nama barang atau menu"
-                            className="min-h-[44px] w-full rounded-[6px] border border-control bg-surface px-3 py-2 text-base text-ink"
+                            className="h-11 w-full rounded-[6px] border border-control bg-surface px-3 text-base text-ink sm:text-sm"
                           />
                         </div>
                         <button
                           type="button"
                           aria-label={`Hapus item ${index + 1}`}
                           onClick={() => handleRemoveItem(item.localId)}
-                          className="mt-5 inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-[6px] border border-control bg-surface px-2.5 text-xs font-medium text-danger-text hover:bg-danger-bg"
+                          className="inline-flex h-11 min-w-[44px] cursor-pointer items-center justify-center rounded-[6px] border border-control bg-surface px-3 text-xs font-medium text-danger-text transition-colors duration-150 hover:bg-danger-bg"
                         >
                           Hapus
                         </button>
                       </div>
 
-                      <div className="grid grid-cols-3 gap-2.5">
+                      <div className="grid grid-cols-[72px_1fr_1fr] gap-2.5">
                         <div className="space-y-1">
                           <label
                             htmlFor={`item-qty-${item.localId}`}
@@ -909,7 +909,7 @@ export function ReceiptConfirmForm({
                     Total Akhir (Rp)
                   </label>
                   {totalNeedsReview ? (
-                    <span className="rounded bg-warn-bg px-2 py-0.5 text-xs font-medium text-warn-text">
+                    <span className="rounded-full bg-warn-bg px-2.5 py-0.5 text-xs font-medium text-warn-text">
                       Perlu diperiksa
                     </span>
                   ) : null}

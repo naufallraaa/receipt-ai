@@ -14,7 +14,7 @@ export default async function ProtectedAppLayout({
   return (
     <div className="min-h-screen bg-canvas text-ink">
       <TopBar />
-      <main className="mx-auto max-w-5xl px-4 py-6 pb-24 sm:py-8">
+      <main className="mx-auto max-w-5xl px-4 py-6 pb-24 sm:py-8 md:pb-12">
         {children}
       </main>
       <ScanFab />

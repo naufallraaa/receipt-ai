@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 :root {
+  color-scheme: light;
   --bg-canvas: #faf9f6;
   --bg-surface: #ffffff;
   --bg-subtle: #f3f1ec;
@@ -46,6 +47,14 @@ body {
   background-color: var(--bg-canvas);
   color: var(--text-primary);
   font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+input,
+select,
+textarea {
+  scroll-margin-bottom: 120px;
 }
 
 .tabular-nums {

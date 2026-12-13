@@ -267,7 +267,7 @@ export function DemoReceiptSandbox({ samples }: DemoReceiptSandboxProps) {
                 type="button"
                 onClick={() => handleSelectSample(sample)}
                 aria-pressed={isSelected}
-                className={`min-h-[44px] cursor-pointer rounded-[8px] border p-3.5 text-left transition-colors duration-150 ${
+                className={`min-h-[44px] cursor-pointer rounded-[6px] border p-3.5 text-left transition-colors duration-150 ${
                   isSelected
                     ? "border-money bg-money-tint/60"
                     : "border-hairline bg-surface hover:bg-subtle"
@@ -507,13 +507,13 @@ export function DemoReceiptSandbox({ samples }: DemoReceiptSandboxProps) {
                   return (
                     <div
                       key={item.key}
-                      className={`rounded-[8px] border p-3 ${
+                      className={`rounded-[6px] border p-3 ${
                         hasRowWarn
                           ? "border-warn-border bg-warn-bg/40"
                           : "border-hairline bg-canvas/50"
                       }`}
                     >
-                      <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center justify-between gap-2">
                         <input
                           type="text"
                           aria-label={`Nama item ${idx + 1}`}
@@ -522,23 +522,23 @@ export function DemoReceiptSandbox({ samples }: DemoReceiptSandboxProps) {
                           onChange={(e) =>
                             handleItemChange(item.key, "name", e.target.value)
                           }
-                          className="min-h-[44px] flex-1 rounded-[6px] border border-control bg-surface px-3 py-2 text-base text-ink sm:text-sm"
+                          className="h-11 flex-1 rounded-[6px] border border-control bg-surface px-3 text-base text-ink sm:text-sm"
                         />
                         <button
                           type="button"
                           onClick={() => handleRemoveItem(item.key)}
                           aria-label={`Hapus item ${idx + 1}`}
-                          className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-[6px] border border-hairline bg-surface text-xs font-medium text-danger-text transition-colors duration-150 hover:bg-danger-bg"
+                          className="inline-flex h-11 min-w-[44px] cursor-pointer items-center justify-center rounded-[6px] border border-control bg-surface px-3 text-xs font-medium text-danger-text transition-colors duration-150 hover:bg-danger-bg"
                         >
                           Hapus
                         </button>
                       </div>
 
-                      <div className="mt-2 grid grid-cols-3 gap-2">
+                      <div className="mt-2.5 grid grid-cols-[72px_1fr_1fr] gap-2">
                         <div>
                           <label
                             htmlFor={`${item.key}-qty`}
-                            className="block text-[11px] text-muted"
+                            className="block text-[11px] font-medium text-muted"
                           >
                             Qty
                           </label>
@@ -550,13 +550,13 @@ export function DemoReceiptSandbox({ samples }: DemoReceiptSandboxProps) {
                             onChange={(e) =>
                               handleItemChange(item.key, "qty", e.target.value)
                             }
-                            className="mt-0.5 min-h-[44px] w-full rounded-[6px] border border-control bg-surface px-2.5 py-2 font-mono text-base text-ink tabular-nums sm:text-sm"
+                            className="mt-1 h-11 w-full rounded-[6px] border border-control bg-surface px-2.5 text-center font-mono text-base text-ink tabular-nums sm:text-sm"
                           />
                         </div>
                         <div>
                           <label
                             htmlFor={`${item.key}-unit`}
-                            className="block text-[11px] text-muted"
+                            className="block text-[11px] font-medium text-muted"
                           >
                             Harga Satuan
                           </label>
@@ -572,13 +572,13 @@ export function DemoReceiptSandbox({ samples }: DemoReceiptSandboxProps) {
                                 e.target.value
                               )
                             }
-                            className="mt-0.5 min-h-[44px] w-full rounded-[6px] border border-control bg-surface px-2.5 py-2 font-mono text-base text-ink tabular-nums sm:text-sm"
+                            className="mt-1 h-11 w-full rounded-[6px] border border-control bg-surface px-2.5 text-right font-mono text-base text-ink tabular-nums sm:text-sm"
                           />
                         </div>
                         <div>
                           <label
                             htmlFor={`${item.key}-subtotal`}
-                            className="block text-[11px] text-muted"
+                            className="block text-[11px] font-medium text-muted"
                           >
                             Subtotal
                           </label>
@@ -594,7 +594,7 @@ export function DemoReceiptSandbox({ samples }: DemoReceiptSandboxProps) {
                                 e.target.value
                               )
                             }
-                            className="mt-0.5 min-h-[44px] w-full rounded-[6px] border border-control bg-surface px-2.5 py-2 font-mono text-base text-ink tabular-nums sm:text-sm"
+                            className="mt-1 h-11 w-full rounded-[6px] border border-control bg-surface px-2.5 text-right font-mono text-base text-ink tabular-nums sm:text-sm"
                           />
                         </div>
                       </div>

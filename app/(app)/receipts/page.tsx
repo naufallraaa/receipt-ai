@@ -121,13 +121,13 @@ export default async function ReceiptsPage({
         <div className="flex flex-wrap items-center gap-2">
           <a
             href={buildExportCsvHref(activeQuery)}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-[6px] border border-control bg-surface px-4 py-2 text-sm font-medium text-ink transition-colors duration-150 hover:bg-subtle"
+            className="inline-flex h-11 items-center justify-center rounded-[6px] border border-control bg-surface px-4 text-sm font-medium text-ink transition-colors duration-150 hover:bg-subtle"
           >
             Export CSV
           </a>
           <Link
             href="/scan"
-            className="inline-flex min-h-[44px] items-center justify-center rounded-[6px] bg-money px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-money-hover"
+            className="hidden h-11 items-center justify-center rounded-[6px] bg-money px-4 text-sm font-medium text-white transition-colors duration-150 hover:bg-money-hover md:inline-flex"
           >
             Scan Struk
           </Link>
@@ -226,7 +226,7 @@ export default async function ReceiptsPage({
                 type="search"
                 defaultValue={activeQuery.q ?? ""}
                 placeholder="Contoh: Indomaret"
-                className="min-h-[44px] w-full rounded-[6px] border border-control bg-surface px-3 py-2 text-base text-ink placeholder:text-muted/70"
+                className="h-11 w-full rounded-[6px] border border-control bg-surface px-3 text-base text-ink placeholder:text-muted/70 sm:text-sm"
               />
             </div>
 
@@ -241,7 +241,7 @@ export default async function ReceiptsPage({
                 id="filter-category"
                 name="category"
                 defaultValue={activeQuery.category ?? ""}
-                className="min-h-[44px] w-full rounded-[6px] border border-control bg-surface px-3 py-2 text-base text-ink"
+                className="h-11 w-full rounded-[6px] border border-control bg-surface px-3 text-base text-ink sm:text-sm"
               >
                 <option value="">Semua kategori</option>
                 {RECEIPT_CATEGORIES.map((category) => (
@@ -264,7 +264,7 @@ export default async function ReceiptsPage({
                 name="from"
                 type="date"
                 defaultValue={activeQuery.from ?? ""}
-                className="min-h-[44px] w-full rounded-[6px] border border-control bg-surface px-3 py-2 font-mono text-base text-ink"
+                className="h-11 w-full rounded-[6px] border border-control bg-surface px-3 font-mono text-base text-ink sm:text-sm"
               />
             </div>
 
@@ -280,7 +280,7 @@ export default async function ReceiptsPage({
                 name="to"
                 type="date"
                 defaultValue={activeQuery.to ?? ""}
-                className="min-h-[44px] w-full rounded-[6px] border border-control bg-surface px-3 py-2 font-mono text-base text-ink"
+                className="h-11 w-full rounded-[6px] border border-control bg-surface px-3 font-mono text-base text-ink sm:text-sm"
               />
             </div>
           </div>
@@ -288,14 +288,14 @@ export default async function ReceiptsPage({
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="submit"
-              className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[6px] bg-money px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-money-hover"
+              className="inline-flex h-11 cursor-pointer items-center justify-center rounded-[6px] bg-money px-4 text-sm font-medium text-white transition-colors duration-150 hover:bg-money-hover"
             >
               Terapkan Filter
             </button>
             {hasActiveFilter ? (
               <Link
                 href="/receipts"
-                className="inline-flex min-h-[44px] items-center justify-center rounded-[6px] border border-control bg-surface px-4 py-2 text-sm font-medium text-ink transition-colors duration-150 hover:bg-subtle"
+                className="inline-flex h-11 items-center justify-center rounded-[6px] border border-control bg-surface px-4 text-sm font-medium text-ink transition-colors duration-150 hover:bg-subtle"
               >
                 Reset Filter
               </Link>
