@@ -157,7 +157,7 @@ Tulis ide, bug, dan pertanyaan terbuka di sini supaya tidak mengganggu fase akti
 - [x] Putuskan: Supabase Auth atau NextAuth? -> **Supabase Auth** (sinkron ke `public.users` via trigger + RLS, lihat `docs/design.md`)
 - [x] Putuskan: backend tetap di Next.js atau dipisah FastAPI (untuk PaddleOCR)? -> **Hybrid: Next.js BFF + FastAPI di `services/ai/`** (PaddleOCR masuk di Fase 3.4)
 - [ ] Tentukan batas scan harian yang aman untuk free tier (baseline awal: 10/user, 200 global)
-- [ ] Cek ulang nama model dan batas gratis Gemini sebelum mulai Fase 1.3 dan sebelum rilis
+- [x] Cek ulang nama model dan batas gratis Gemini sebelum mulai Fase 1.3 dan sebelum rilis -> **Diperbarui ke `gemini-3.5-flash-lite` & `gemini-3.5-flash`** (`gemini-2.5-*` retired untuk user baru) + skema tipis `GeminiReceiptResponseSchema` untuk structured output Gemini
 
 ## Log Kemajuan
 

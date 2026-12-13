@@ -28,7 +28,7 @@ Dokumen ini mencatat keputusan arsitektur utama, alternatif yang dipertimbangkan
 
 ## ADR-05: Eskalasi Terbatas Maks 1x dengan Aturan Anti-Regresi
 
-- **Keputusan:** Eskalasi dari `gemini-2.5-flash-lite` ke `gemini-2.5-flash` hanya dipicu jika `is_receipt === true` dan (`confidence < 0.6` atau terdapat warning serius seperti `TOTAL_MISMATCH` / `MISSING_FIELD`), dibatasi maksimal 1 panggilan, dan hasil eskalasi hanya dipakai jika memiliki jumlah warning lebih sedikit (atau sama dengan confidence lebih tinggi).
+- **Keputusan:** Eskalasi dari `gemini-3.5-flash-lite` ke `gemini-3.5-flash` hanya dipicu jika `is_receipt === true` dan (`confidence < 0.6` atau terdapat warning serius seperti `TOTAL_MISMATCH` / `MISSING_FIELD`), dibatasi maksimal 1 panggilan, dan hasil eskalasi hanya dipakai jika memiliki jumlah warning lebih sedikit (atau sama dengan confidence lebih tinggi).
 - **Alasan:** Menjaga biaya/kuota free tier tetap hemat sekaligus menjamin eskalasi tidak pernah mengganti hasil yang sudah valid dengan hasil yang lebih buruk.
 
 ## ADR-06: PaddleOCR Sebagai Optional Extra (`[ocr]`)

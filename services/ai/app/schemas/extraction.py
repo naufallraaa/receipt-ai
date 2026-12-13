@@ -70,6 +70,32 @@ class ReceiptExtraction(BaseModel):
         return 0 if value is None else value
 
 
+class GeminiReceiptItemResponseSchema(BaseModel):
+    """Constraint-free schema passed to Gemini structured output to stay within FSM limits."""
+
+    name: str
+    qty: int
+    unit_price: Optional[int] = None
+    subtotal: Optional[int] = None
+
+
+class GeminiReceiptResponseSchema(BaseModel):
+    """Constraint-free schema for Gemini response_schema; strict bounds run in ReceiptExtraction."""
+
+    is_receipt: bool
+    merchant: Optional[str] = None
+    date: Optional[str] = None
+    items: list[GeminiReceiptItemResponseSchema]
+    subtotal: Optional[int] = None
+    tax: int
+    service_charge: int
+    discount: int
+    total: Optional[int] = None
+    category: Optional[str] = None
+    confidence: float
+    notes: Optional[str] = None
+
+
 class ExtractionMeta(BaseModel):
     ai_model: str
     latency_ms: int = Field(ge=0)

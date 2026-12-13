@@ -10,6 +10,7 @@ from app.parsers.date import parse_receipt_date
 from app.parsers.rupiah import parse_rupiah
 from app.schemas.extraction import (
     ExtractionMeta,
+    GeminiReceiptResponseSchema,
     InternalExtractResponse,
     ReceiptExtraction,
     ValidationWarning,
@@ -73,7 +74,7 @@ class GoogleGenAIRunner:
         config = types.GenerateContentConfig(
             system_instruction=system_instruction,
             response_mime_type="application/json",
-            response_schema=ReceiptExtraction,
+            response_schema=GeminiReceiptResponseSchema,
             temperature=0.1,
         )
 

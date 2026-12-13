@@ -90,7 +90,7 @@ def test_extractor_retries_once_on_invalid_json() -> None:
 
     settings = Settings(
         gemini_api_key="fake-key",
-        gemini_model="gemini-2.5-flash-lite",
+        gemini_model="gemini-3.5-flash-lite",
         internal_service_key="secret-123",
     )
 
@@ -166,7 +166,7 @@ def test_extractor_escalates_once_on_low_confidence() -> None:
             prompt: str,
         ) -> str:
             called_models.append(model)
-            if model == "gemini-2.5-flash-lite":
+            if model == "gemini-3.5-flash-lite":
                 return json.dumps(
                     {
                         "is_receipt": True,
@@ -187,8 +187,8 @@ def test_extractor_escalates_once_on_low_confidence() -> None:
 
     settings = Settings(
         gemini_api_key="fake-key",
-        gemini_model="gemini-2.5-flash-lite",
-        gemini_escalation_model="gemini-2.5-flash",
+        gemini_model="gemini-3.5-flash-lite",
+        gemini_escalation_model="gemini-3.5-flash",
         enable_escalation=True,
     )
 
@@ -197,9 +197,9 @@ def test_extractor_escalates_once_on_low_confidence() -> None:
         settings=settings,
         runner_factory=EscalatingRunner,
     )
-    assert called_models == ["gemini-2.5-flash-lite", "gemini-2.5-flash"]
+    assert called_models == ["gemini-3.5-flash-lite", "gemini-3.5-flash"]
     assert result.meta.escalated is True
-    assert result.meta.ai_model == "gemini-2.5-flash"
+    assert result.meta.ai_model == "gemini-3.5-flash"
     assert result.extraction.merchant == "Indomaret"
 
 

@@ -26,7 +26,7 @@ pnpm eval -- --all-profiles --write-results
 
 | Profil | Model Utama | Few-shot | Eskalasi (maks 1x) | Tujuan |
 | --- | --- | --- | --- | --- |
-| `flash-lite-zero-shot` | `gemini-2.5-flash-lite` | Tidak | Tidak | Baseline paling hemat tanpa contoh |
-| `flash-lite-few-shot` | `gemini-2.5-flash-lite` | Ya (3 contoh ID) | Tidak | Mengukur dampak few-shot Rupiah & pajak Indonesia |
-| `flash-lite-escalated` | `gemini-2.5-flash-lite` -> `gemini-2.5-flash` | Ya | Ya | Mengukur peningkatan akurasi dari eskalasi bersyarat |
-| `flash-few-shot` | `gemini-2.5-flash` | Ya | Tidak | Referensi batas atas kualitas model lebih besar |
+| `flash-lite-zero-shot` | `gemini-3.5-flash-lite` | Tidak | Tidak | Baseline paling hemat tanpa contoh |
+| `flash-lite-few-shot` | `gemini-3.5-flash-lite` | Ya (3 contoh ID) | Tidak | Mengukur dampak few-shot Rupiah & pajak Indonesia |
+| `flash-lite-escalated` | `gemini-3.5-flash-lite` -> `gemini-3.5-flash` | Ya | Ya | Mengukur peningkatan akurasi dari eskalasi bersyarat |
+| `flash-few-shot` | `gemini-3.5-flash` | Ya | Tidak | Referensi batas atas kualitas model lebih besar |

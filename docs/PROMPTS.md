@@ -26,8 +26,8 @@ Prompt dibagi menjadi dua bagian agar skrip evaluasi (`eval/run-eval.ts`) dapat 
 
 - `response_mime_type = "application/json"` + `response_schema = ReceiptExtraction`
 - `temperature = 0.1` (mengutamakan determinisme pembacaan angka dibanding kreativitas)
-- Model utama: `GEMINI_MODEL` (default `gemini-2.5-flash-lite`)
-- Model eskalasi: `GEMINI_ESCALATION_MODEL` (default `gemini-2.5-flash`)
+- Model utama: `GEMINI_MODEL` (default `gemini-3.5-flash-lite`)
+- Model eskalasi: `GEMINI_ESCALATION_MODEL` (default `gemini-3.5-flash`)
 
 ## 3. Aturan Perubahan Prompt
 

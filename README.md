@@ -6,8 +6,8 @@ Aplikasi web mobile-first untuk mencatat pengeluaran harian dari foto struk bela
 
 - **Scan Struk Mobile-First (`/scan`):** Ambil foto dari kamera HP (`capture="environment"`) atau galeri, kompres otomatis di klien (`<= 1500px`, JPEG 80%, EXIF-aware), serta validasi binary magic-bytes server (`JPEG`, `PNG`, `WEBP`, `HEIC`, maksimal 8 MB).
 - **Ekstraksi Vision AI + Guardrails (`services/ai/`):**
-  - Gemini Vision (`gemini-2.5-flash-lite`) dengan structured JSON output, prompt anti-prompt-injection, dan 3 contoh few-shot struk Indonesia.
-  - Maksimal 1x retry jika JSON tidak valid, maksimal 1x eskalasi ke `gemini-2.5-flash` bila `confidence < 0.6` atau validasi gagal (anti-regresi: hanya mengganti hasil jika warning berkurang atau confidence meningkat).
+  - Gemini Vision (`gemini-3.5-flash-lite`) dengan structured JSON output, prompt anti-prompt-injection, dan 3 contoh few-shot struk Indonesia.
+  - Maksimal 1x retry jika JSON tidak valid, maksimal 1x eskalasi ke `gemini-3.5-flash` bila `confidence < 0.6` atau validasi gagal (anti-regresi: hanya mengganti hasil jika warning berkurang atau confidence meningkat).
   - Fallback opsional `PaddleOCR` + parser aturan Indonesia (`paddleocr-rules`), atau otomatis membuat draf input manual berbekal foto yang sudah tersimpan saat provider AI terkena `429`/`502`.
 - **Normalisasi & Validasi Bisnis:**
   - Semua nominal disimpan dan dihitung sebagai **integer Rupiah** (tanpa float), menangani format Indonesia (`"12.500"` = `12500`, `"12.500,50"` = `12500`).
@@ -101,7 +101,7 @@ AI_SERVICE_URL=http://localhost:8000 INTERNAL_SERVICE_KEY=<secret> pnpm eval -- 
 
 1. **Format Angka Rupiah Indonesia vs Internasional:** Di struk Indonesia titik adalah pemisah ribuan (`"12.500"` = `12500`), bukan desimal. Parser murni berbasis digit-string (tanpa float) di TypeScript dan Python menangani `"12.500"`, `"1.250.000"`, `"12.500,50"`, hingga `"12,500"` secara identik.
 2. **Konsistensi Cache Hash Gambar:** Next.js menghitung SHA-256 dari bytes yang diterima sebelum mengirim ke FastAPI, lalu menyimpan hash tersebut di kolom `image_hash` (bukan hash hasil re-encode Pillow), sehingga pemeriksaan cache pra-AI selalu cocok dan menghemat kuota.
-3. **Eskalasi Anti-Regresi & Degradasi Halus:** Eskalasi ke `gemini-2.5-flash` dibatasi maksimal 1x hanya saat confidence rendah atau validasi gagal, dan hasilnya hanya dipilih bila jumlah warning lebih rendah atau confidence lebih baik. Saat kuota/layanan AI gagal, sistem berdegradasi ke OCR fallback atau draf manual tanpa membuang foto pengguna.
+3. **Eskalasi Anti-Regresi & Degradasi Halus:** Eskalasi ke `gemini-3.5-flash` dibatasi maksimal 1x hanya saat confidence rendah atau validasi gagal, dan hasilnya hanya dipilih bila jumlah warning lebih rendah atau confidence lebih baik. Saat kuota/layanan AI gagal, sistem berdegradasi ke OCR fallback atau draf manual tanpa membuang foto pengguna.
 4. **Keamanan Multi-Lapis:** Validasi magic-bytes di server, RLS `(select auth.uid()) = user_id`, pembatasan RPC kuota ke `service_role`, proteksi formula injection di CSV, proteksi penghapusan akun demo, serta pemisahan tegas teks gambar sebagai data (bukan instruksi prompt).
 
 ## Evaluasi Akurasi

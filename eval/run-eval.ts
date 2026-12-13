@@ -24,7 +24,7 @@ interface EvalProfile {
 const EVAL_PROFILES: Record<string, EvalProfile> = {
   "flash-lite-zero-shot": {
     name: "flash-lite-zero-shot",
-    model: "gemini-2.5-flash-lite",
+    model: "gemini-3.5-flash-lite",
     enableFewShot: false,
     enableEscalation: false,
     enableOcrFallback: false,
@@ -32,7 +32,7 @@ const EVAL_PROFILES: Record<string, EvalProfile> = {
   },
   "flash-lite-few-shot": {
     name: "flash-lite-few-shot",
-    model: "gemini-2.5-flash-lite",
+    model: "gemini-3.5-flash-lite",
     enableFewShot: true,
     enableEscalation: false,
     enableOcrFallback: false,
@@ -40,7 +40,7 @@ const EVAL_PROFILES: Record<string, EvalProfile> = {
   },
   "flash-lite-escalated": {
     name: "flash-lite-escalated",
-    model: "gemini-2.5-flash-lite",
+    model: "gemini-3.5-flash-lite",
     enableFewShot: true,
     enableEscalation: true,
     enableOcrFallback: false,
@@ -48,7 +48,7 @@ const EVAL_PROFILES: Record<string, EvalProfile> = {
   },
   "flash-few-shot": {
     name: "flash-few-shot",
-    model: "gemini-2.5-flash",
+    model: "gemini-3.5-flash",
     enableFewShot: true,
     enableEscalation: false,
     enableOcrFallback: false,
