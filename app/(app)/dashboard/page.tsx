@@ -4,6 +4,7 @@ import { QuotaNotice } from "@/components/usage/QuotaNotice";
 import { requirePageUser } from "@/lib/auth/session";
 import { formatIndonesianDate } from "@/lib/parsers/date";
 import { formatRupiah } from "@/lib/parsers/rupiah";
+import { getDateRangePresets } from "@/lib/stats/presets";
 import {
   resolveStatsDateRange,
   StatsSummaryQuerySchema,
@@ -60,6 +61,7 @@ export default async function DashboardPage({
     : `${formatIndonesianDate(activeRange.from)} s.d. ${formatIndonesianDate(activeRange.to)}`;
 
   const exportCsvHref = buildExportCsvHref(activeRange.from, activeRange.to);
+  const datePresets = getDateRangePresets();
   const averagePerReceipt =
     summary.receiptCount > 0
       ? Math.round(summary.periodTotal / summary.receiptCount)
@@ -182,7 +184,36 @@ export default async function DashboardPage({
               </div>
             </div>
 
-            <div className="border-t border-hairline bg-canvas/60 px-5 py-3.5">
+            <div className="space-y-3 border-t border-hairline bg-canvas/60 px-5 py-3.5">
+              <div
+                aria-label="Preset rentang tanggal"
+                className="flex flex-wrap items-center gap-2"
+              >
+                {datePresets.map((preset) => {
+                  const isActive =
+                    activeRange.from === preset.from &&
+                    activeRange.to === preset.to;
+                  const href =
+                    preset.id === "this-month"
+                      ? "/dashboard"
+                      : `/dashboard?from=${preset.from}&to=${preset.to}`;
+                  return (
+                    <Link
+                      key={preset.id}
+                      href={href}
+                      aria-current={isActive ? "page" : undefined}
+                      className={
+                        isActive
+                          ? "inline-flex h-11 items-center rounded-[6px] border border-money bg-money-tint px-3.5 text-xs font-semibold text-[#14532D]"
+                          : "inline-flex h-11 items-center rounded-[6px] border border-hairline bg-surface px-3.5 text-xs font-medium text-muted transition-colors duration-150 hover:border-control hover:text-ink"
+                      }
+                    >
+                      {preset.label}
+                    </Link>
+                  );
+                })}
+              </div>
+
               <form
                 method="GET"
                 action="/dashboard"

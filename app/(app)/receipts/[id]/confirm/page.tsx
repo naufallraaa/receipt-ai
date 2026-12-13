@@ -2,7 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ReceiptConfirmForm } from "@/components/receipt/ReceiptConfirmForm";
 import { requirePageUser } from "@/lib/auth/session";
-import { getReceiptDetailForUser } from "@/lib/db/receipts";
+import {
+  findPotentialDuplicateReceipt,
+  getReceiptDetailForUser,
+} from "@/lib/db/receipts";
 import { isValidUuid } from "@/lib/receipts/schemas";
 import { createReceiptSignedUrl } from "@/lib/storage/receipts";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -27,10 +30,15 @@ export default async function ConfirmReceiptPage({
     notFound();
   }
 
-  const signedUrl = await createReceiptSignedUrl(
-    supabase,
-    detail.receipt.image_path
-  );
+  const [signedUrl, potentialDuplicate] = await Promise.all([
+    createReceiptSignedUrl(supabase, detail.receipt.image_path),
+    findPotentialDuplicateReceipt(supabase, user.id, {
+      excludeReceiptId: detail.receipt.id,
+      merchant: detail.receipt.merchant,
+      purchaseDate: detail.receipt.purchase_date,
+      total: detail.receipt.total,
+    }).catch(() => null),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -61,6 +69,7 @@ export default async function ConfirmReceiptPage({
         receipt={detail.receipt}
         initialItems={detail.items}
         signedUrl={signedUrl}
+        initialPotentialDuplicate={potentialDuplicate}
       />
     </div>
   );

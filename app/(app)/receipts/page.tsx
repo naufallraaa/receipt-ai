@@ -11,6 +11,7 @@ import {
   ReceiptListQuerySchema,
   type ReceiptListQuery,
 } from "@/lib/receipts/schemas";
+import { getDateRangePresets } from "@/lib/stats/presets";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 interface ReceiptsPageProps {
@@ -27,14 +28,16 @@ interface ReceiptsPageProps {
 
 function buildReceiptsHref(
   query: ReceiptListQuery,
-  overrides: { page?: number } = {}
+  overrides: { page?: number; from?: string; to?: string } = {}
 ): string {
   const params = new URLSearchParams();
-  if (query.from) {
-    params.set("from", query.from);
+  const nextFrom = overrides.from !== undefined ? overrides.from : query.from;
+  const nextTo = overrides.to !== undefined ? overrides.to : query.to;
+  if (nextFrom) {
+    params.set("from", nextFrom);
   }
-  if (query.to) {
-    params.set("to", query.to);
+  if (nextTo) {
+    params.set("to", nextTo);
   }
   if (query.category) {
     params.set("category", query.category);
@@ -105,6 +108,7 @@ export default async function ReceiptsPage({
 
   const justSaved = rawParams.saved === "1";
   const justDeleted = rawParams.deleted === "1";
+  const datePresets = getDateRangePresets();
 
   return (
     <div className="space-y-6">
@@ -209,8 +213,36 @@ export default async function ReceiptsPage({
 
       <section
         aria-label="Filter daftar struk"
-        className="rounded-[10px] border border-hairline bg-surface p-4 sm:p-5"
+        className="space-y-4 rounded-[10px] border border-hairline bg-surface p-4 sm:p-5"
       >
+        <div
+          aria-label="Preset rentang tanggal"
+          className="flex flex-wrap items-center gap-2"
+        >
+          {datePresets.map((preset) => {
+            const isActive =
+              activeQuery.from === preset.from && activeQuery.to === preset.to;
+            return (
+              <Link
+                key={preset.id}
+                href={buildReceiptsHref(activeQuery, {
+                  from: preset.from,
+                  to: preset.to,
+                  page: 1,
+                })}
+                aria-current={isActive ? "page" : undefined}
+                className={
+                  isActive
+                    ? "inline-flex h-11 items-center rounded-[6px] border border-money bg-money-tint px-3.5 text-xs font-semibold text-[#14532D]"
+                    : "inline-flex h-11 items-center rounded-[6px] border border-hairline bg-canvas px-3.5 text-xs font-medium text-muted transition-colors duration-150 hover:border-control hover:text-ink"
+                }
+              >
+                {preset.label}
+              </Link>
+            );
+          })}
+        </div>
+
         <form method="GET" action="/receipts" className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="space-y-1">

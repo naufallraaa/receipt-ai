@@ -501,3 +501,69 @@ export async function findCachedReceiptByHash(
 
   return data as CachedReceiptMatch;
 }
+
+export interface PotentialDuplicateReceipt {
+  id: string;
+  merchant: string | null;
+  purchase_date: string | null;
+  total: number | null;
+}
+
+export function normalizeMerchantForMatch(
+  merchant: string | null | undefined
+): string {
+  if (!merchant) {
+    return "";
+  }
+  return merchant
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * Finds another confirmed receipt owned by the same user with the same
+ * purchase_date, total, and normalized merchant name (Phase 4 duplicate warning).
+ */
+export async function findPotentialDuplicateReceipt(
+  supabase: SupabaseClient,
+  userId: string,
+  candidate: {
+    excludeReceiptId: string;
+    merchant: string | null;
+    purchaseDate: string | null;
+    total: number | null;
+  }
+): Promise<PotentialDuplicateReceipt | null> {
+  const normalizedTarget = normalizeMerchantForMatch(candidate.merchant);
+  if (
+    !normalizedTarget ||
+    !candidate.purchaseDate ||
+    candidate.total === null ||
+    candidate.total < 0
+  ) {
+    return null;
+  }
+
+  const { data, error } = await supabase
+    .from("receipts")
+    .select("id, merchant, purchase_date, total")
+    .eq("user_id", userId)
+    .eq("status", "confirmed")
+    .eq("purchase_date", candidate.purchaseDate)
+    .eq("total", candidate.total)
+    .neq("id", candidate.excludeReceiptId)
+    .order("created_at", { ascending: false })
+    .limit(10);
+
+  if (error || !data) {
+    return null;
+  }
+
+  const match = (data as PotentialDuplicateReceipt[]).find(
+    (row) => normalizeMerchantForMatch(row.merchant) === normalizedTarget
+  );
+
+  return match ?? null;
+}

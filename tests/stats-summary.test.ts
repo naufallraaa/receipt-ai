@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getDateRangePresets } from "@/lib/stats/presets";
 import {
   resolveStatsDateRange,
   StatsSummaryQuerySchema,
@@ -45,6 +46,37 @@ describe("Stats date range & aggregation", () => {
       to: "2026-12-04",
       isDefaultRange: true,
     });
+  });
+
+  it("computes WIB quick date presets accurately across year boundaries", () => {
+    const ref = new Date("2026-01-15T10:00:00+07:00");
+    const presets = getDateRangePresets(ref);
+    expect(presets).toEqual([
+      {
+        id: "this-month",
+        label: "Bulan Ini",
+        from: "2026-01-01",
+        to: "2026-01-15",
+      },
+      {
+        id: "last-month",
+        label: "Bulan Lalu",
+        from: "2025-12-01",
+        to: "2025-12-31",
+      },
+      {
+        id: "last-30-days",
+        label: "30 Hari Terakhir",
+        from: "2025-12-17",
+        to: "2026-01-15",
+      },
+      {
+        id: "last-6-months",
+        label: "6 Bulan",
+        from: "2025-08-01",
+        to: "2026-01-15",
+      },
+    ]);
   });
 
   it("rejects inverted date range where from > to", () => {

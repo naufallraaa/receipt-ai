@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ReceiptItemRow, ReceiptRow } from "@/lib/db/receipts";
+import {
+  findPotentialDuplicateReceipt,
+  normalizeMerchantForMatch,
+  type ReceiptItemRow,
+  type ReceiptRow,
+} from "@/lib/db/receipts";
 
 const VALID_RECEIPT_ID = "11111111-1111-4111-8111-111111111111";
 const USER_ID = "user-123";
@@ -262,5 +267,82 @@ describe("Receipt [id] GET, PATCH, DELETE, and confirm routes", () => {
       [{ code: "DATE_IN_FUTURE", message: "Tanggal masa depan" }]
     );
     expect(blocked.length).toBeGreaterThanOrEqual(4);
+  });
+});
+
+describe("duplicate receipt detection (merchant + date + total)", () => {
+  it("normalizes merchant names before comparing", () => {
+    expect(normalizeMerchantForMatch("Indomaret - Sudirman 42!")).toBe(
+      "indomaret sudirman 42"
+    );
+    expect(normalizeMerchantForMatch(null)).toBe("");
+  });
+
+  it("matches another confirmed receipt with identical normalized merchant, date, and total", async () => {
+    const fakeSupabase = {
+      from: () => ({
+        select: () => ({
+          eq: () => ({
+            eq: () => ({
+              eq: () => ({
+                eq: () => ({
+                  neq: () => ({
+                    order: () => ({
+                      limit: () =>
+                        Promise.resolve({
+                          data: [
+                            {
+                              id: "22222222-2222-4222-8222-222222222222",
+                              merchant: "INDOMARET SUDIRMAN 42",
+                              purchase_date: "2026-12-13",
+                              total: 67500,
+                            },
+                          ],
+                          error: null,
+                        }),
+                    }),
+                  }),
+                }),
+              }),
+            }),
+          }),
+        }),
+      }),
+    };
+
+    const duplicate = await findPotentialDuplicateReceipt(
+      fakeSupabase as never,
+      USER_ID,
+      {
+        excludeReceiptId: VALID_RECEIPT_ID,
+        merchant: "Indomaret Sudirman 42",
+        purchaseDate: "2026-12-13",
+        total: 67500,
+      }
+    );
+
+    expect(duplicate).toEqual({
+      id: "22222222-2222-4222-8222-222222222222",
+      merchant: "INDOMARET SUDIRMAN 42",
+      purchase_date: "2026-12-13",
+      total: 67500,
+    });
+  });
+
+  it("returns null without querying when merchant, date, or total is missing", async () => {
+    const fromSpy = vi.fn();
+    const duplicate = await findPotentialDuplicateReceipt(
+      { from: fromSpy } as never,
+      USER_ID,
+      {
+        excludeReceiptId: VALID_RECEIPT_ID,
+        merchant: null,
+        purchaseDate: "2026-12-13",
+        total: 67500,
+      }
+    );
+
+    expect(duplicate).toBeNull();
+    expect(fromSpy).not.toHaveBeenCalled();
   });
 });

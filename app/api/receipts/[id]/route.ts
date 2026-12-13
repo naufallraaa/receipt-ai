@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireApiUser } from "@/lib/auth/session";
 import {
   deleteReceiptForUser,
+  findPotentialDuplicateReceipt,
   getReceiptDetailForUser,
   updateReceiptForUser,
 } from "@/lib/db/receipts";
@@ -43,16 +44,22 @@ export async function GET(_request: Request, context: ReceiptRouteContext) {
       return notFoundResponse();
     }
 
-    const signedUrl = await createReceiptSignedUrl(
-      supabase,
-      detail.receipt.image_path
-    );
+    const [signedUrl, potentialDuplicate] = await Promise.all([
+      createReceiptSignedUrl(supabase, detail.receipt.image_path),
+      findPotentialDuplicateReceipt(supabase, auth.user.id, {
+        excludeReceiptId: detail.receipt.id,
+        merchant: detail.receipt.merchant,
+        purchaseDate: detail.receipt.purchase_date,
+        total: detail.receipt.total,
+      }).catch(() => null),
+    ]);
 
     return NextResponse.json(
       {
         receipt: detail.receipt,
         items: detail.items,
         signedUrl,
+        potentialDuplicate,
       },
       { status: 200 }
     );
@@ -129,11 +136,23 @@ export async function PATCH(request: Request, context: ReceiptRouteContext) {
       return notFoundResponse();
     }
 
+    const potentialDuplicate = await findPotentialDuplicateReceipt(
+      supabase,
+      auth.user.id,
+      {
+        excludeReceiptId: updated.receipt.id,
+        merchant: updated.receipt.merchant,
+        purchaseDate: updated.receipt.purchase_date,
+        total: updated.receipt.total,
+      }
+    ).catch(() => null);
+
     return NextResponse.json(
       {
         receipt: updated.receipt,
         items: updated.items,
         validationWarnings: updated.receipt.validation_warnings,
+        potentialDuplicate,
       },
       { status: 200 }
     );

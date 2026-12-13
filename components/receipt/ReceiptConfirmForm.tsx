@@ -1,9 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { RECEIPT_CATEGORIES, type ValidationWarning } from "@/lib/ai/schemas";
-import type { ReceiptItemRow, ReceiptRow } from "@/lib/db/receipts";
+import type {
+  PotentialDuplicateReceipt,
+  ReceiptItemRow,
+  ReceiptRow,
+} from "@/lib/db/receipts";
+import { formatIndonesianDate } from "@/lib/parsers/date";
 import { formatRupiah, parseRupiah } from "@/lib/parsers/rupiah";
 import { validateReceiptBusinessRules } from "@/lib/validators/receipt";
 
@@ -11,6 +17,7 @@ interface ReceiptConfirmFormProps {
   receipt: ReceiptRow;
   initialItems: ReceiptItemRow[];
   signedUrl: string;
+  initialPotentialDuplicate?: PotentialDuplicateReceipt | null;
 }
 
 interface EditableItem {
@@ -22,6 +29,7 @@ interface EditableItem {
 }
 
 interface ApiErrorPayload {
+  potentialDuplicate?: PotentialDuplicateReceipt | null;
   error?: {
     code?: string;
     message?: string;
@@ -52,11 +60,15 @@ export function ReceiptConfirmForm({
   receipt,
   initialItems,
   signedUrl,
+  initialPotentialDuplicate = null,
 }: ReceiptConfirmFormProps) {
   const router = useRouter();
   const nextItemSeqRef = useRef(initialItems.length + 1);
   const cancelTriggerRef = useRef<HTMLButtonElement>(null);
   const modalConfirmBtnRef = useRef<HTMLButtonElement>(null);
+
+  const [potentialDuplicate, setPotentialDuplicate] =
+    useState<PotentialDuplicateReceipt | null>(initialPotentialDuplicate);
 
   const [merchant, setMerchant] = useState(receipt.merchant ?? "");
   const [purchaseDate, setPurchaseDate] = useState(receipt.purchase_date ?? "");
@@ -323,6 +335,9 @@ export function ReceiptConfirmForm({
         return;
       }
 
+      if (data.potentialDuplicate !== undefined) {
+        setPotentialDuplicate(data.potentialDuplicate);
+      }
       setStatusMessage("Perubahan draf tersimpan.");
       setSubmittingMode(null);
       router.refresh();
@@ -426,6 +441,46 @@ export function ReceiptConfirmForm({
 
   return (
     <div className="space-y-5">
+      {potentialDuplicate ? (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-warn-border bg-warn-bg px-4 py-3 text-sm text-warn-text"
+        >
+          <div className="space-y-0.5">
+            <p className="font-semibold">
+              Kemungkinan struk duplikat terdeteksi
+            </p>
+            <p className="text-xs sm:text-sm">
+              Sudah ada struk terkonfirmasi untuk{" "}
+              <span className="font-medium">
+                {potentialDuplicate.merchant ?? "toko ini"}
+              </span>{" "}
+              pada{" "}
+              <span className="font-mono">
+                {potentialDuplicate.purchase_date
+                  ? formatIndonesianDate(potentialDuplicate.purchase_date)
+                  : "-"}
+              </span>{" "}
+              sebesar{" "}
+              <span className="font-mono font-semibold tabular-nums">
+                {potentialDuplicate.total !== null
+                  ? formatRupiah(potentialDuplicate.total)
+                  : "-"}
+              </span>
+              . Periksa sebelum menyimpan agar tidak tercatat ganda.
+            </p>
+          </div>
+          <Link
+            href={`/receipts/${potentialDuplicate.id}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-11 shrink-0 items-center justify-center rounded-[6px] border border-warn-border bg-surface px-3.5 text-xs font-medium text-warn-text transition-colors duration-150 hover:bg-warn-bg"
+          >
+            Lihat struk lama
+          </Link>
+        </div>
+      ) : null}
+
       {isOcrFallback ? (
         <div
           role="status"

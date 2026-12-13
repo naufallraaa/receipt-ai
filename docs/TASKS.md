@@ -141,7 +141,7 @@ Kode `FR-xx` merujuk ke nomor kebutuhan fungsional di PRD.
 ## Fase 4 - Nilai Plus (Opsional, setelah rilis)
 
 - [ ] Feedback loop: simpan pasangan (hasil AI, hasil koreksi), pakai sebagai contoh few-shot
-- [ ] Deteksi struk duplikat (hash gambar + toko + tanggal + total)
+- [x] Deteksi struk duplikat (hash gambar + toko + tanggal + total)
 - [ ] Split bill: tandai item per orang
 - [ ] Kategorisasi yang belajar dari koreksi pengguna
 - [x] PWA (manifest + service worker)
@@ -179,3 +179,4 @@ Tulis ide, bug, dan pertanyaan terbuka di sini supaya tidak mengganggu fase akti
 | 2026-12-13 | Implementasi Harness Fase 3.3: pisahkan zero-shot/few-shot & override eksperimen di FastAPI (`prompt.py`, `gemini_extractor.py`, `extract.py`), mesin metrik (`eval/metrics.ts`), CLI `eval/run-eval.ts` (`pnpm eval`), panduan + 3 ground truth starter `eval/dataset/`, template `eval/results.md`, dan tes `tests/eval-metrics.test.ts` | Benchmark live (30-50 struk asli tanpa PII + `GEMINI_API_KEY`) menunggu dataset asli; mode `--dry-run` dan seluruh tes metrik lulus |
 | 2026-12-13 | Implementasi Fase 3.5: lengkapi `loading.tsx`/`error.tsx` di `/scan`, `/settings`, `/receipts/[id]/confirm`, serta global `app/not-found.tsx` & `app/error.tsx`; audit aksesibilitas & kebersihan kode; tulis dokumentasi portofolio `README.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, `docs/PROMPTS.md`, dan `docs/PRIVACY.md` | Uji perangkat HP live, screenshot/GIF/video demo, dan audit `git log` dilakukan manual oleh pemilik proyek setelah deploy |
 | 2026-12-13 | Poles live & PWA: perbarui model Gemini ke `gemini-3.5-flash-lite`/`gemini-3.5-flash` + skema tipis `GeminiReceiptResponseSchema`, perbaiki anti cache-poisoning draf gagal AI, tambah Google OAuth, poles presisi UI (KPI strip, alignment form, landing preview), dan tambah PWA (`app/manifest.ts`, ikon PNG/SVG, `public/sw.js` aman tanpa cache API/auth, `/offline`, kartu install di `/settings`) | Alur end-to-end live terbukti lulus (`gemini-3.5-flash-lite`, ~2,46s); seluruh tes Vitest & Python lulus |
+| 2026-12-13 | Polish fitur: preset rentang tanggal 1-klik WIB (`lib/stats/presets.ts`) di `/dashboard` & `/receipts` serta deteksi struk duplikat pintar (toko normalisasi + tanggal + total) di `lib/db/receipts.ts`, `/api/receipts/[id]`, dan banner peringatan di `ReceiptConfirmForm.tsx` | Seluruh unit test preset & duplikat lulus |
