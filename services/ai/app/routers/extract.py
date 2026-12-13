@@ -69,11 +69,13 @@ async def extract_receipt(
     try:
         result = extract_receipt_from_bytes(raw_bytes, settings=settings)
         logger.info(
-            "extract request_id=%s status=200 model=%s latency_ms=%d retries=%d is_receipt=%s",
+            "extract request_id=%s status=200 model=%s latency_ms=%d retries=%d escalated=%s fallback=%s is_receipt=%s",
             request_id,
             result.meta.ai_model,
             result.meta.latency_ms,
             result.meta.retry_count,
+            result.meta.escalated,
+            result.meta.fallback_used or "none",
             result.extraction.is_receipt,
         )
         return result

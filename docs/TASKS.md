@@ -121,8 +121,8 @@ Kode `FR-xx` merujuk ke nomor kebutuhan fungsional di PRD.
 - [ ] Perbaiki prompt berdasarkan kesalahan paling sering, jalankan ulang evaluasi
 
 ### 3.4 Fallback (opsional tapi disarankan)
-- [ ] Eskalasi ke model lebih besar bila validasi gagal atau confidence < 0,6
-- [ ] Fallback OCR + parser aturan, atau mode input manual saat 429
+- [x] Eskalasi ke model lebih besar bila validasi gagal atau confidence < 0,6
+- [x] Fallback OCR + parser aturan, atau mode input manual saat 429
 
 ### 3.5 Polish dan dokumentasi
 - [ ] Loading state, empty state, error state di semua halaman
@@ -175,3 +175,4 @@ Tulis ide, bug, dan pertanyaan terbuka di sini supaya tidak mengganggu fase akti
 | 2026-12-04 | Implementasi Fase 2.4: helper kuota harian WIB (`lib/usage/quota.ts`), cache hash gambar per-user (`findCachedReceiptByHash`), integrasi rate limit atomik & cache di `POST /api/receipts/scan`, endpoint `GET /api/usage`, komponen `QuotaNotice` di `/scan`, `/dashboard`, `/settings`, serta tes kuota & cache | Seluruh tugas Fase 2 (MVP) selesai di lokal; siap lanjut ke Fase 3.1 (Dashboard & Export CSV) |
 | 2026-12-04 | Implementasi Fase 3.1: agregasi statistik & filter rentang WIB (`lib/stats/`), endpoint `GET /api/stats/summary`, generator CSV anti-formula-injection (`lib/export/csv.ts`) + `GET /api/export/csv`, grafik Recharts non-pelangi (`components/dashboard/DashboardCharts.tsx`), halaman `/dashboard` (loading/error/empty states, filter tanggal, 5 toko teratas, 5 struk terakhir), tombol Export CSV di `/dashboard` & `/receipts`, serta tes statistik & CSV | `pnpm lint`, `format:check`, `typecheck`, `test`, dan `build` lulus |
 | 2026-12-13 | Implementasi Fase 3.2: 3 struk contoh sintetis (`public/demo/*.svg`) + `lib/demo/samples.ts` + `GET /api/demo/samples` + sandbox interaktif `/demo` (0 kuota), dukungan akun demo opsional (`lib/auth/demo.ts`, `demoLoginAction`, proteksi 403 hapus akun), hapus akun & seluruh data/storage (`lib/db/account.ts`, `DELETE /api/account`, modal konfirmasi `/settings`), halaman kebijakan privasi `/privacy`, serta tes demo & hapus akun | `pnpm lint`, `format:check`, `typecheck`, `test`, dan `build` lulus |
+| 2026-12-13 | Implementasi Fase 3.4: keputusan eskalasi terbatas maks 1x (`services/ai/app/services/escalation.py`), fallback PaddleOCR lazy + rule parser Indonesia (`services/ai/app/services/ocr_fallback.py`), integrasi eskalasi & fallback di `gemini_extractor.py` + log metadata di `extract.py`, banner mode cadangan OCR & confidence rendah di `ReceiptConfirmForm.tsx`, serta tes Python & Next.js | Tes Python `unittest` (parsers + validators + escalation + OCR rule parser) lulus live; `pytest` penuh di `services/ai/` masih menunggu `pip`/Docker untuk dependency FastAPI/Pillow/GenAI |

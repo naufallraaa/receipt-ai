@@ -137,7 +137,7 @@ def test_extractor_maps_429_rate_limit() -> None:
         def generate_receipt_json(self, **_: object) -> str:
             raise RuntimeError("429 RESOURCE_EXHAUSTED")
 
-    settings = Settings(gemini_api_key="fake-key")
+    settings = Settings(gemini_api_key="fake-key", enable_ocr_fallback=False)
 
     try:
         extract_receipt_from_bytes(
@@ -148,3 +148,90 @@ def test_extractor_maps_429_rate_limit() -> None:
         assert False, "Expected ProviderRateLimitError"
     except ProviderRateLimitError:
         pass
+
+
+def test_extractor_escalates_once_on_low_confidence() -> None:
+    called_models: list[str] = []
+
+    class EscalatingRunner:
+        def __init__(self, _api_key: str) -> None:
+            pass
+
+        def generate_receipt_json(
+            self,
+            *,
+            image_bytes: bytes,
+            mime_type: str,
+            model: str,
+            prompt: str,
+        ) -> str:
+            called_models.append(model)
+            if model == "gemini-2.5-flash-lite":
+                return json.dumps(
+                    {
+                        "is_receipt": True,
+                        "merchant": None,
+                        "date": "2026-11-28",
+                        "items": [],
+                        "subtotal": 8000,
+                        "tax": 0,
+                        "service_charge": 0,
+                        "discount": 0,
+                        "total": 8000,
+                        "category": "Makanan & Minuman",
+                        "confidence": 0.45,
+                        "notes": None,
+                    }
+                )
+            return _valid_receipt_json()
+
+    settings = Settings(
+        gemini_api_key="fake-key",
+        gemini_model="gemini-2.5-flash-lite",
+        gemini_escalation_model="gemini-2.5-flash",
+        enable_escalation=True,
+    )
+
+    result = extract_receipt_from_bytes(
+        _make_jpeg_bytes(),
+        settings=settings,
+        runner_factory=EscalatingRunner,
+    )
+    assert called_models == ["gemini-2.5-flash-lite", "gemini-2.5-flash"]
+    assert result.meta.escalated is True
+    assert result.meta.ai_model == "gemini-2.5-flash"
+    assert result.extraction.merchant == "Indomaret"
+
+
+def test_extractor_falls_back_to_ocr_on_429() -> None:
+    class RateLimitedRunner:
+        def __init__(self, _api_key: str) -> None:
+            pass
+
+        def generate_receipt_json(self, **_: object) -> str:
+            raise RuntimeError("429 RESOURCE_EXHAUSTED")
+
+    class FakeOCRRunner:
+        def extract_text_lines(self, _image_bytes: bytes) -> list[str]:
+            return [
+                "INDOMARET SUDIRMAN",
+                "02/12/2026",
+                "AQUA 600ML 2 x 4.000 8.000",
+                "TOTAL Rp 8.000",
+            ]
+
+    settings = Settings(
+        gemini_api_key="fake-key",
+        enable_ocr_fallback=True,
+    )
+
+    result = extract_receipt_from_bytes(
+        _make_jpeg_bytes(),
+        settings=settings,
+        runner_factory=RateLimitedRunner,
+        ocr_runner_factory=FakeOCRRunner,
+    )
+    assert result.meta.ai_model == "paddleocr-rules"
+    assert result.meta.fallback_used == "paddleocr"
+    assert result.extraction.total == 8000
+    assert result.extraction.merchant == "INDOMARET SUDIRMAN"

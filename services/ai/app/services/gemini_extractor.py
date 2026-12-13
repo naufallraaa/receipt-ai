@@ -14,7 +14,14 @@ from app.schemas.extraction import (
     ReceiptExtraction,
     ValidationWarning,
 )
+from app.services.escalation import choose_better_extraction, should_escalate
 from app.services.image_preprocess import preprocess_receipt_image
+from app.services.ocr_fallback import (
+    OCRFallbackUnavailableError,
+    OCRRunnerProtocol,
+    PaddleOCRRunner,
+    parse_ocr_lines_to_receipt,
+)
 from app.services.prompt import (
     RETRY_CORRECTION_PROMPT,
     SYSTEM_PROMPT,
@@ -180,15 +187,88 @@ def _parse_and_validate_json(raw_json: str) -> ReceiptExtraction:
         raise InvalidAIOutputError("Model JSON failed schema validation.") from exc
 
 
+def _run_model_with_single_retry(
+    runner: GeminiClientProtocol,
+    *,
+    image_bytes: bytes,
+    mime_type: str,
+    model: str,
+) -> tuple[ReceiptExtraction, int]:
+    retry_count = 0
+    try:
+        raw_json = _call_model_guarded(
+            runner,
+            image_bytes=image_bytes,
+            mime_type=mime_type,
+            model=model,
+            prompt=USER_EXTRACT_PROMPT,
+        )
+        return _parse_and_validate_json(raw_json), retry_count
+    except InvalidAIOutputError:
+        retry_count = 1
+        raw_json = _call_model_guarded(
+            runner,
+            image_bytes=image_bytes,
+            mime_type=mime_type,
+            model=model,
+            prompt=f"{USER_EXTRACT_PROMPT}\n\n{RETRY_CORRECTION_PROMPT}",
+        )
+        return _parse_and_validate_json(raw_json), retry_count
+
+
+def _try_ocr_fallback(
+    image_bytes: bytes,
+    *,
+    image_hash: str,
+    start_time: float,
+    ocr_runner_factory: Callable[[], OCRRunnerProtocol],
+) -> InternalExtractResponse | None:
+    try:
+        ocr_runner = ocr_runner_factory()
+        lines = ocr_runner.extract_text_lines(image_bytes)
+        raw_dict = parse_ocr_lines_to_receipt(lines)
+        extraction = ReceiptExtraction.model_validate(raw_dict)
+    except (OCRFallbackUnavailableError, ValidationError, Exception):
+        return None
+
+    warnings_raw = (
+        validate_receipt_business_rules(extraction.model_dump())
+        if extraction.is_receipt
+        else []
+    )
+    latency_ms = max(0, int((time.perf_counter() - start_time) * 1000))
+
+    return InternalExtractResponse(
+        extraction=extraction,
+        meta=ExtractionMeta(
+            ai_model="paddleocr-rules",
+            latency_ms=latency_ms,
+            retry_count=0,
+            escalated=False,
+            fallback_used="paddleocr",
+            image_hash=image_hash,
+        ),
+        validation_warnings=[ValidationWarning.model_validate(w) for w in warnings_raw],
+    )
+
+
 def extract_receipt_from_bytes(
     raw_bytes: bytes,
     *,
     settings: Settings,
     runner_factory: Callable[[str], GeminiClientProtocol] = GoogleGenAIRunner,
+    ocr_runner_factory: Callable[[], OCRRunnerProtocol] = PaddleOCRRunner,
+    override_model: str | None = None,
+    allow_escalation: bool | None = None,
+    allow_ocr_fallback: bool | None = None,
 ) -> InternalExtractResponse:
     """
-    Preprocesses image bytes, calls Gemini Vision with strict schema,
-    retries at most once on malformed JSON, and returns validated output.
+    Preprocesses image bytes, calls Gemini Vision with strict schema:
+    - Retries at most once on malformed JSON.
+    - Escalates at most once to gemini_escalation_model when confidence < threshold
+      or serious validation warnings occur.
+    - Falls back to PaddleOCR + deterministic parser when Gemini fails or hits 429
+      and OCR fallback is enabled and installed.
     """
     start = time.perf_counter()
 
@@ -197,48 +277,106 @@ def extract_receipt_from_bytes(
         max_bytes=settings.max_image_bytes,
     )
 
+    use_escalation = (
+        settings.enable_escalation if allow_escalation is None else allow_escalation
+    )
+    use_ocr_fallback = (
+        settings.enable_ocr_fallback
+        if allow_ocr_fallback is None
+        else allow_ocr_fallback
+    )
+
     if not settings.gemini_api_key.strip():
+        if use_ocr_fallback:
+            fallback_result = _try_ocr_fallback(
+                processed.bytes_data,
+                image_hash=processed.sha256,
+                start_time=start,
+                ocr_runner_factory=ocr_runner_factory,
+            )
+            if fallback_result is not None:
+                return fallback_result
         raise UpstreamAIError("GEMINI_API_KEY is not configured.")
 
     runner = runner_factory(settings.gemini_api_key)
-    model_name = settings.gemini_model
+    primary_model = (override_model or settings.gemini_model).strip()
+    escalation_model = settings.gemini_escalation_model.strip()
 
-    retry_count = 0
     try:
-        raw_json = _call_model_guarded(
+        extraction, retry_count = _run_model_with_single_retry(
             runner,
             image_bytes=processed.bytes_data,
             mime_type=processed.mime_type,
-            model=model_name,
-            prompt=USER_EXTRACT_PROMPT,
+            model=primary_model,
         )
-        extraction = _parse_and_validate_json(raw_json)
-    except InvalidAIOutputError:
-        retry_count = 1
-        raw_json = _call_model_guarded(
-            runner,
-            image_bytes=processed.bytes_data,
-            mime_type=processed.mime_type,
-            model=model_name,
-            prompt=f"{USER_EXTRACT_PROMPT}\n\n{RETRY_CORRECTION_PROMPT}",
-        )
-        extraction = _parse_and_validate_json(raw_json)
+    except (ProviderRateLimitError, UpstreamAIError, InvalidAIOutputError):
+        if use_ocr_fallback:
+            fallback_result = _try_ocr_fallback(
+                processed.bytes_data,
+                image_hash=processed.sha256,
+                start_time=start,
+                ocr_runner_factory=ocr_runner_factory,
+            )
+            if fallback_result is not None:
+                return fallback_result
+        raise
 
-    latency_ms = max(0, int((time.perf_counter() - start) * 1000))
-
+    chosen_model = primary_model
+    escalated = False
     warnings_raw = (
         validate_receipt_business_rules(extraction.model_dump())
         if extraction.is_receipt
         else []
     )
 
+    if (
+        use_escalation
+        and escalation_model
+        and escalation_model != primary_model
+        and should_escalate(
+            extraction.model_dump(),
+            warnings_raw,
+            confidence_threshold=settings.extraction_confidence_threshold,
+        )
+    ):
+        try:
+            escalated_raw = _call_model_guarded(
+                runner,
+                image_bytes=processed.bytes_data,
+                mime_type=processed.mime_type,
+                model=escalation_model,
+                prompt=USER_EXTRACT_PROMPT,
+            )
+            escalated_extraction = _parse_and_validate_json(escalated_raw)
+            escalated_warnings = (
+                validate_receipt_business_rules(escalated_extraction.model_dump())
+                if escalated_extraction.is_receipt
+                else []
+            )
+            escalated = True
+            used_escalated, chosen_dict, chosen_warnings = choose_better_extraction(
+                extraction.model_dump(),
+                warnings_raw,
+                escalated_extraction.model_dump(),
+                escalated_warnings,
+            )
+            if used_escalated:
+                extraction = ReceiptExtraction.model_validate(chosen_dict)
+                warnings_raw = chosen_warnings
+                chosen_model = escalation_model
+        except (ProviderRateLimitError, UpstreamAIError, InvalidAIOutputError):
+            # Keep the primary extraction rather than failing the request.
+            pass
+
+    latency_ms = max(0, int((time.perf_counter() - start) * 1000))
+
     return InternalExtractResponse(
         extraction=extraction,
         meta=ExtractionMeta(
-            ai_model=model_name,
+            ai_model=chosen_model,
             latency_ms=latency_ms,
             retry_count=retry_count,
-            escalated=False,
+            escalated=escalated,
             fallback_used=None,
             image_hash=processed.sha256,
         ),

@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     gemini_escalation_model: str = "gemini-2.5-flash"
     internal_service_key: str = ""
     extraction_confidence_threshold: float = 0.6
+    enable_escalation: bool = True
+    enable_ocr_fallback: bool = True
     max_image_bytes: int = 8 * 1024 * 1024
     environment: str = "development"
 

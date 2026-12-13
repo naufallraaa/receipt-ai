@@ -420,9 +420,42 @@ export function ReceiptConfirmForm({
   const dateNeedsReview = purchaseDate.trim() === "";
   const categoryNeedsReview = category === "";
   const totalNeedsReview = total.trim() === "";
+  const isOcrFallback = receipt.ai_model === "paddleocr-rules";
+  const isLowConfidence =
+    typeof receipt.ai_confidence === "number" && receipt.ai_confidence < 0.6;
 
   return (
     <div className="space-y-5">
+      {isOcrFallback ? (
+        <div
+          role="status"
+          className="rounded-[6px] border border-warn-border bg-warn-bg px-4 py-3 text-sm text-warn-text"
+        >
+          <p className="font-semibold">
+            Dibaca dengan mode cadangan OCR (tanpa AI utama)
+          </p>
+          <p className="mt-1">
+            Layanan AI utama sedang penuh atau tidak tersedia. Periksa kembali
+            nama toko, tanggal, daftar item, dan total dengan mencocokkan foto
+            struk sebelum menyimpan.
+          </p>
+        </div>
+      ) : isLowConfidence ? (
+        <div
+          role="status"
+          className="rounded-[6px] border border-warn-border bg-warn-bg px-4 py-3 text-sm text-warn-text"
+        >
+          <p className="font-semibold">
+            Tingkat keyakinan pembacaan rendah (
+            {Math.round((receipt.ai_confidence ?? 0) * 100)}%)
+          </p>
+          <p className="mt-1">
+            Sebagian teks pada struk kemungkinan kurang jelas. Cocokkan kembali
+            field yang ditandai sebelum menyimpan pengeluaran.
+          </p>
+        </div>
+      ) : null}
+
       {initialExternalWarnings.length > 0 ? (
         <div
           role="status"
