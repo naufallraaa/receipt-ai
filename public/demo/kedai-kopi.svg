@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 560" role="img" aria-label="Contoh struk Kedai Kopi Nusantara dengan pajak dan service charge">
+  <rect width="380" height="560" fill="#F3F1EC"/>
+  <rect x="24" y="20" width="332" height="520" rx="4" fill="#FFFFFF" stroke="#E5E3DC" stroke-width="1.5"/>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#1C1917">
+    <text x="190" y="60" text-anchor="middle" font-size="16" font-weight="700">KEDAI KOPI NUSANTARA</text>
+    <text x="190" y="80" text-anchor="middle" font-size="11" fill="#57534E">JL. KEMANG RAYA NO. 18, JAKARTA</text>
+    <text x="190" y="96" text-anchor="middle" font-size="11" fill="#57534E">DINE IN / MEJA 04</text>
+
+    <line x1="44" y1="114" x2="336" y2="114" stroke="#8A857C" stroke-dasharray="4 4"/>
+    <text x="44" y="134" font-size="11" fill="#57534E">TGL : 03 Des 2026 14:15</text>
+    <text x="44" y="150" font-size="11" fill="#57534E">REF : KOPI-CONTOH-002</text>
+    <line x1="44" y1="166" x2="336" y2="166" stroke="#8A857C" stroke-dasharray="4 4"/>
+
+    <text x="44" y="192" font-size="12" font-weight="600">ES KOPI SUSU GULA AREN</text>
+    <text x="44" y="210" font-size="11" fill="#57534E">2 x 24.000</text>
+    <text x="336" y="210" text-anchor="end" font-size="12">48.000</text>
+
+    <text x="44" y="240" font-size="12" font-weight="600">CROISSANT BUTTER</text>
+    <text x="44" y="258" font-size="11" fill="#57534E">1 x 28.000</text>
+    <text x="336" y="258" text-anchor="end" font-size="12">28.000</text>
+
+    <text x="44" y="288" font-size="12" font-weight="600">TEH MELATI DINGIN</text>
+    <text x="44" y="306" font-size="11" fill="#57534E">1 x 18.000</text>
+    <text x="336" y="306" text-anchor="end" font-size="12">18.000</text>
+
+    <line x1="44" y1="328" x2="336" y2="328" stroke="#8A857C" stroke-dasharray="4 4"/>
+
+    <text x="44" y="352" font-size="12">SUBTOTAL</text>
+    <text x="336" y="352" text-anchor="end" font-size="12">94.000</text>
+
+    <text x="44" y="374" font-size="12" fill="#57534E">SERVICE CHARGE (5%)</text>
+    <text x="336" y="374" text-anchor="end" font-size="12" fill="#57534E">4.700</text>
+
+    <text x="44" y="396" font-size="12" fill="#57534E">PAJAK PB1 (10%)</text>
+    <text x="336" y="396" text-anchor="end" font-size="12" fill="#57534E">9.870</text>
+
+    <line x1="44" y1="414" x2="336" y2="414" stroke="#1C1917" stroke-width="1.2"/>
+
+    <text x="44" y="440" font-size="14" font-weight="700">GRAND TOTAL</text>
+    <text x="336" y="440" text-anchor="end" font-size="14" font-weight="700">Rp 108.570</text>
+
+    <text x="44" y="468" font-size="11" fill="#57534E">QRIS PEMBAYARAN</text>
+    <text x="336" y="468" text-anchor="end" font-size="11" fill="#57534E">108.570</text>
+
+    <text x="190" y="514" text-anchor="middle" font-size="11" fill="#57534E">SAMPAI JUMPA KEMBALI</text>
+  </g>
+</svg>

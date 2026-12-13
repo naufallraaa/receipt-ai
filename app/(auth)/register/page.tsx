@@ -34,6 +34,14 @@ export default function RegisterPage() {
           </div>
 
           <AuthForm mode="register" action={registerAction} />
+
+          <p className="mt-5 border-t border-hairline pt-4 text-center text-xs text-muted">
+            Dengan mendaftar, Anda memahami cara penyimpanan gambar struk pada{" "}
+            <Link href="/privacy" className="text-money hover:underline">
+              Kebijakan Privasi
+            </Link>
+            .
+          </p>
         </div>
       </main>
     </div>

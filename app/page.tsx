@@ -1,10 +1,13 @@
 import Link from "next/link";
+import { DemoLoginButton } from "@/components/auth/DemoLoginButton";
+import { hasDemoAccountConfig } from "@/lib/auth/demo";
 import { getAuthenticatedUser } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const user = await getAuthenticatedUser();
+  const demoAccountEnabled = hasDemoAccountConfig();
 
   return (
     <div className="min-h-screen bg-canvas text-ink">
@@ -36,19 +39,33 @@ export default async function HomePage() {
             dalam draf yang bisa Anda periksa sebelum disimpan.
           </p>
 
-          <div className="flex flex-col gap-3 pt-2 sm:flex-row">
+          <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:flex-wrap">
             {user ? (
-              <Link
-                href="/dashboard"
-                className="inline-flex min-h-[44px] items-center justify-center rounded-[6px] bg-money px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-money-hover"
-              >
-                Buka Dashboard
-              </Link>
+              <>
+                <Link
+                  href="/dashboard"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-[6px] bg-money px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-money-hover"
+                >
+                  Buka Dashboard
+                </Link>
+                <Link
+                  href="/demo"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-[6px] border border-control bg-surface px-5 py-2.5 text-sm font-medium text-ink transition-colors duration-150 hover:bg-subtle"
+                >
+                  Coba Struk Contoh
+                </Link>
+              </>
             ) : (
               <>
                 <Link
-                  href="/login"
+                  href="/demo"
                   className="inline-flex min-h-[44px] items-center justify-center rounded-[6px] bg-money px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-money-hover"
+                >
+                  Coba Struk Contoh
+                </Link>
+                <Link
+                  href="/login"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-[6px] border border-control bg-surface px-5 py-2.5 text-sm font-medium text-ink transition-colors duration-150 hover:bg-subtle"
                 >
                   Masuk ke Akun
                 </Link>
@@ -58,6 +75,7 @@ export default async function HomePage() {
                 >
                   Buat Akun Baru
                 </Link>
+                {demoAccountEnabled ? <DemoLoginButton /> : null}
               </>
             )}
           </div>
@@ -100,6 +118,24 @@ export default async function HomePage() {
             </div>
           </dl>
         </section>
+
+        <footer className="mt-14 flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-6 text-xs text-muted">
+          <p>ReceiptAI · Pencatat pengeluaran dari foto struk belanja.</p>
+          <div className="flex items-center gap-4">
+            <Link
+              href="/demo"
+              className="inline-flex min-h-[44px] items-center hover:text-ink"
+            >
+              Struk Contoh
+            </Link>
+            <Link
+              href="/privacy"
+              className="inline-flex min-h-[44px] items-center hover:text-ink"
+            >
+              Kebijakan Privasi
+            </Link>
+          </div>
+        </footer>
       </main>
     </div>
   );

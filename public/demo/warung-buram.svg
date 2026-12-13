@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 540" role="img" aria-label="Contoh struk buram Warung Nasi Sederhana yang perlu diperiksa">
+  <rect width="380" height="540" fill="#F3F1EC"/>
+  <rect x="24" y="20" width="332" height="500" rx="4" fill="#FCFBF8" stroke="#E5E3DC" stroke-width="1.5"/>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#1C1917">
+    <text x="190" y="60" text-anchor="middle" font-size="16" font-weight="700">WARUNG NASI SEDERHANA</text>
+    <text x="190" y="80" text-anchor="middle" font-size="11" fill="#57534E">JL. MARGONDA RAYA NO. 12, DEPOK</text>
+
+    <line x1="44" y1="104" x2="336" y2="104" stroke="#8A857C" stroke-dasharray="4 4"/>
+    <text x="44" y="126" font-size="11" fill="#57534E">TGL :</text>
+    <rect x="86" y="113" width="128" height="17" rx="3" fill="#E5E3DC"/>
+    <text x="150" y="125" text-anchor="middle" font-size="9" fill="#57534E">[BAGIAN TERLIPAT]</text>
+    <text x="44" y="146" font-size="11" fill="#57534E">NO  : WNS-CONTOH-003</text>
+    <line x1="44" y1="164" x2="336" y2="164" stroke="#8A857C" stroke-dasharray="4 4"/>
+
+    <text x="44" y="192" font-size="12" font-weight="600">NASI AYAM BAKAR</text>
+    <text x="44" y="210" font-size="11" fill="#57534E">2 x 28.000</text>
+    <text x="336" y="210" text-anchor="end" font-size="12">56.000</text>
+
+    <text x="44" y="240" font-size="12" font-weight="600">ES JERUK MURNI</text>
+    <text x="44" y="258" font-size="11" fill="#57534E">2 x 10.000</text>
+    <text x="336" y="258" text-anchor="end" font-size="12">20.000</text>
+
+    <text x="44" y="288" font-size="12" font-weight="600">TAHU TEMPE GORENG</text>
+    <text x="44" y="306" font-size="11" fill="#57534E">1 x 12.000</text>
+    <text x="336" y="306" text-anchor="end" font-size="12">12.000</text>
+
+    <text x="44" y="332" font-size="10" fill="#8A857C">KRUPUK PUTIH (CETAKAN PUDAR)   4.000</text>
+
+    <line x1="44" y1="354" x2="336" y2="354" stroke="#1C1917" stroke-width="1.2"/>
+
+    <text x="44" y="384" font-size="14" font-weight="700">TOTAL BAYAR</text>
+    <text x="336" y="384" text-anchor="end" font-size="14" font-weight="700">Rp 92.000</text>
+
+    <rect x="44" y="416" width="292" height="44" rx="6" fill="#FEF7E6" stroke="#B45309" stroke-width="1"/>
+    <text x="190" y="435" text-anchor="middle" font-size="10" fill="#92400E">Struk contoh dengan bagian terlipat</text>
+    <text x="190" y="450" text-anchor="middle" font-size="10" fill="#92400E">untuk menguji peringatan validasi.</text>
+
+    <text x="190" y="494" text-anchor="middle" font-size="11" fill="#57534E">TERIMA KASIH</text>
+  </g>
+</svg>

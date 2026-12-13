@@ -75,3 +75,75 @@ export async function deleteReceiptImage(
     throw new Error(`Gagal menghapus gambar struk: ${error.message}`);
   }
 }
+
+/**
+ * Deletes a batch of receipt storage objects in chunks of 100.
+ */
+export async function deleteReceiptImages(
+  supabase: SupabaseClient,
+  imagePaths: string[]
+): Promise<number> {
+  const uniquePaths = Array.from(
+    new Set(imagePaths.map((p) => p.trim()).filter(Boolean))
+  );
+  if (uniquePaths.length === 0) {
+    return 0;
+  }
+
+  const chunkSize = 100;
+  for (let i = 0; i < uniquePaths.length; i += chunkSize) {
+    const chunk = uniquePaths.slice(i, i + chunkSize);
+    const { error } = await supabase.storage
+      .from(RECEIPTS_BUCKET)
+      .remove(chunk);
+
+    if (error) {
+      throw new Error(
+        `Gagal menghapus gambar di penyimpanan: ${error.message}`
+      );
+    }
+  }
+
+  return uniquePaths.length;
+}
+
+/**
+ * Lists object paths stored directly under the user's private folder in the receipts bucket.
+ */
+export async function listUserReceiptStoragePaths(
+  supabase: SupabaseClient,
+  userId: string
+): Promise<string[]> {
+  const paths: string[] = [];
+  const pageSize = 100;
+  let offset = 0;
+
+  while (true) {
+    const { data, error } = await supabase.storage
+      .from(RECEIPTS_BUCKET)
+      .list(userId, { limit: pageSize, offset });
+
+    if (error) {
+      throw new Error(
+        `Gagal memeriksa berkas gambar pengguna: ${error.message}`
+      );
+    }
+
+    if (!data || data.length === 0) {
+      break;
+    }
+
+    for (const item of data) {
+      if (item.name && item.name !== ".emptyFolderPlaceholder") {
+        paths.push(`${userId}/${item.name}`);
+      }
+    }
+
+    if (data.length < pageSize) {
+      break;
+    }
+    offset += pageSize;
+  }
+
+  return paths;
+}

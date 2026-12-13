@@ -107,10 +107,10 @@ Kode `FR-xx` merujuk ke nomor kebutuhan fungsional di PRD.
 - [x] Export CSV (FR-28)
 
 ### 3.2 Demo dan kemudahan coba
-- [ ] Tombol "Coba dengan struk contoh" (3-5 gambar contoh, hasil di-cache, tidak memakai kuota) (FR-04)
-- [ ] Akun demo atau mode tamu dengan batas ketat
-- [ ] Halaman Pengaturan: hapus akun + hapus seluruh data (FR-29)
-- [ ] Halaman kebijakan privasi singkat (FR-30)
+- [x] Tombol "Coba dengan struk contoh" (3-5 gambar contoh, hasil di-cache, tidak memakai kuota) (FR-04)
+- [x] Akun demo atau mode tamu dengan batas ketat
+- [x] Halaman Pengaturan: hapus akun + hapus seluruh data (FR-29)
+- [x] Halaman kebijakan privasi singkat (FR-30)
 
 ### 3.3 Evaluasi akurasi
 - [ ] Kumpulkan 30-50 struk tanpa data pribadi ke `eval/dataset/`
@@ -174,3 +174,4 @@ Tulis ide, bug, dan pertanyaan terbuka di sini supaya tidak mengganggu fase akti
 | 2026-12-02 | Implementasi Fase 2.3: query filter + escape wildcard (`ReceiptListQuerySchema`), `listReceiptsForUser` + `GET /api/receipts`, halaman `/receipts` (pencarian, filter tanggal/kategori, paginasi, empty/loading/error state), halaman detail `/receipts/[id]` + `DeleteReceiptButton`, serta tes integrasi | `pnpm lint/typecheck/test/build` lulus |
 | 2026-12-04 | Implementasi Fase 2.4: helper kuota harian WIB (`lib/usage/quota.ts`), cache hash gambar per-user (`findCachedReceiptByHash`), integrasi rate limit atomik & cache di `POST /api/receipts/scan`, endpoint `GET /api/usage`, komponen `QuotaNotice` di `/scan`, `/dashboard`, `/settings`, serta tes kuota & cache | Seluruh tugas Fase 2 (MVP) selesai di lokal; siap lanjut ke Fase 3.1 (Dashboard & Export CSV) |
 | 2026-12-04 | Implementasi Fase 3.1: agregasi statistik & filter rentang WIB (`lib/stats/`), endpoint `GET /api/stats/summary`, generator CSV anti-formula-injection (`lib/export/csv.ts`) + `GET /api/export/csv`, grafik Recharts non-pelangi (`components/dashboard/DashboardCharts.tsx`), halaman `/dashboard` (loading/error/empty states, filter tanggal, 5 toko teratas, 5 struk terakhir), tombol Export CSV di `/dashboard` & `/receipts`, serta tes statistik & CSV | `pnpm lint`, `format:check`, `typecheck`, `test`, dan `build` lulus |
+| 2026-12-13 | Implementasi Fase 3.2: 3 struk contoh sintetis (`public/demo/*.svg`) + `lib/demo/samples.ts` + `GET /api/demo/samples` + sandbox interaktif `/demo` (0 kuota), dukungan akun demo opsional (`lib/auth/demo.ts`, `demoLoginAction`, proteksi 403 hapus akun), hapus akun & seluruh data/storage (`lib/db/account.ts`, `DELETE /api/account`, modal konfirmasi `/settings`), halaman kebijakan privasi `/privacy`, serta tes demo & hapus akun | `pnpm lint`, `format:check`, `typecheck`, `test`, dan `build` lulus |

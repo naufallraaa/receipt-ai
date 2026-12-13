@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { getDemoAccountCredentials } from "@/lib/auth/demo";
 import { sanitizeRedirectPath } from "@/lib/auth/routes";
 import { loginSchema, registerSchema } from "@/lib/auth/schemas";
 import { hasSupabasePublicConfig } from "@/lib/supabase/config";
@@ -146,6 +147,36 @@ export async function registerAction(
     message:
       "Akun berhasil dibuat. Periksa kotak masuk email Anda untuk verifikasi sebelum masuk.",
   };
+}
+
+export async function demoLoginAction(): Promise<AuthFormState> {
+  if (!hasSupabasePublicConfig()) {
+    return {
+      status: "error",
+      message: "Konfigurasi Supabase belum diisi di server.",
+    };
+  }
+
+  const credentials = getDemoAccountCredentials();
+  if (!credentials) {
+    return {
+      status: "error",
+      message:
+        "Akun demo belum diaktifkan. Gunakan mode Coba Struk Contoh di halaman demo.",
+    };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.auth.signInWithPassword(credentials);
+
+  if (error) {
+    return {
+      status: "error",
+      message: "Gagal masuk ke akun demo saat ini. Coba lagi nanti.",
+    };
+  }
+
+  redirect("/dashboard");
 }
 
 export async function logoutAction(): Promise<void> {

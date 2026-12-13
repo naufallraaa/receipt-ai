@@ -1,5 +1,8 @@
+import Link from "next/link";
 import { logoutAction } from "@/app/(auth)/actions";
+import { DeleteAccountSection } from "@/components/settings/DeleteAccountSection";
 import { QuotaNotice } from "@/components/usage/QuotaNotice";
+import { isDemoUserEmail } from "@/lib/auth/demo";
 import { requirePageUser } from "@/lib/auth/session";
 import {
   getDailyUsageForUser,
@@ -8,6 +11,7 @@ import {
 
 export default async function SettingsPage() {
   const user = await requirePageUser();
+  const isDemoAccount = isDemoUserEmail(user.email);
 
   let usage: DailyUsageSummary | null = null;
   try {
@@ -73,7 +77,20 @@ export default async function SettingsPage() {
           untuk peningkatan layanan, sehingga disarankan menutup nomor kartu
           sensitif sebelum memotret.
         </p>
+        <div className="mt-4">
+          <Link
+            href="/privacy"
+            className="inline-flex min-h-[44px] items-center text-sm font-medium text-money hover:underline"
+          >
+            Baca Kebijakan Privasi Lengkap
+          </Link>
+        </div>
       </section>
+
+      <DeleteAccountSection
+        userEmail={user.email ?? ""}
+        isDemoAccount={isDemoAccount}
+      />
     </div>
   );
 }
