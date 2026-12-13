@@ -279,6 +279,12 @@ describe("POST /api/receipts/scan full Fase 1.3 flow", () => {
       "https://example.supabase.co/signed/receipt.jpg"
     );
     expect(mockCreateReceiptDraft).toHaveBeenCalledTimes(1);
+    const savedArgs = mockCreateReceiptDraft.mock.calls[0]?.[1] as {
+      imageHash: string | null;
+      aiModel: string | null;
+    };
+    expect(savedArgs.imageHash).toBeNull();
+    expect(savedArgs.aiModel).toBeNull();
     expect(mockRemove).not.toHaveBeenCalled();
   });
 

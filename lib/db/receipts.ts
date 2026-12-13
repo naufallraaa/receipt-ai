@@ -59,7 +59,7 @@ export async function createReceiptDraft(
   params: {
     userId: string;
     imagePath: string;
-    imageHash: string;
+    imageHash: string | null;
     extraction: ReceiptExtraction | null;
     aiModel: string | null;
     validationWarnings: ValidationWarning[];
@@ -486,6 +486,7 @@ export async function findCachedReceiptByHash(
     .select("id, status, image_path, validation_warnings")
     .eq("user_id", userId)
     .eq("image_hash", imageHash)
+    .or("status.eq.confirmed,ai_raw_json.not.is.null")
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();

@@ -246,11 +246,11 @@ export async function POST(request: Request) {
 
     const dedupedWarnings = dedupeValidationWarnings(warnings);
 
-    // Store uploadHash (pre-FastAPI bytes) so identical future uploads hit cache cleanly
+    // Only cache uploadHash when AI extraction succeeded so failed fallback drafts never poison the hash cache
     const { receiptId } = await createReceiptDraft(supabase, {
       userId: auth.user.id,
       imagePath,
-      imageHash: uploadHash,
+      imageHash: aiResult.ok ? uploadHash : null,
       extraction: aiResult.ok ? aiResult.data.extraction : null,
       aiModel: aiResult.ok ? aiResult.data.meta.ai_model : null,
       validationWarnings: dedupedWarnings,
