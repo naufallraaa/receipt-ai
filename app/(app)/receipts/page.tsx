@@ -51,6 +51,24 @@ function buildReceiptsHref(
   return qs ? `/receipts?${qs}` : "/receipts";
 }
 
+function buildExportCsvHref(query: ReceiptListQuery): string {
+  const params = new URLSearchParams();
+  if (query.from) {
+    params.set("from", query.from);
+  }
+  if (query.to) {
+    params.set("to", query.to);
+  }
+  if (query.category) {
+    params.set("category", query.category);
+  }
+  if (query.q) {
+    params.set("q", query.q);
+  }
+  const qs = params.toString();
+  return qs ? `/api/export/csv?${qs}` : "/api/export/csv";
+}
+
 export default async function ReceiptsPage({
   searchParams,
 }: ReceiptsPageProps) {
@@ -100,12 +118,20 @@ export default async function ReceiptsPage({
           </p>
         </div>
 
-        <Link
-          href="/scan"
-          className="inline-flex min-h-[44px] items-center justify-center rounded-[6px] bg-money px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-money-hover"
-        >
-          Scan Struk
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href={buildExportCsvHref(activeQuery)}
+            className="inline-flex min-h-[44px] items-center justify-center rounded-[6px] border border-control bg-surface px-4 py-2 text-sm font-medium text-ink transition-colors duration-150 hover:bg-subtle"
+          >
+            Export CSV
+          </a>
+          <Link
+            href="/scan"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-[6px] bg-money px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-money-hover"
+          >
+            Scan Struk
+          </Link>
+        </div>
       </div>
 
       {justSaved ? (

@@ -101,10 +101,10 @@ Kode `FR-xx` merujuk ke nomor kebutuhan fungsional di PRD.
 ## Fase 3 - Dashboard, Evaluasi, dan Rilis (Minggu 3)
 
 ### 3.1 Dashboard
-- [ ] `GET /api/stats/summary`: total bulan ini, per kategori, per bulan, top 5 toko (FR-27)
-- [ ] Kartu ringkasan + grafik batang kategori + grafik garis bulanan (Recharts)
-- [ ] Filter rentang tanggal
-- [ ] Export CSV (FR-28)
+- [x] `GET /api/stats/summary`: total bulan ini, per kategori, per bulan, top 5 toko (FR-27)
+- [x] Kartu ringkasan + grafik batang kategori + grafik garis bulanan (Recharts)
+- [x] Filter rentang tanggal
+- [x] Export CSV (FR-28)
 
 ### 3.2 Demo dan kemudahan coba
 - [ ] Tombol "Coba dengan struk contoh" (3-5 gambar contoh, hasil di-cache, tidak memakai kuota) (FR-04)
@@ -173,3 +173,4 @@ Tulis ide, bug, dan pertanyaan terbuka di sini supaya tidak mengganggu fase akti
 | 2026-12-02 | Implementasi Fase 2.2: skema `lib/receipts/schemas.ts`, CRUD DB `updateReceiptForUser`/`confirmReceiptForUser`/`deleteReceiptForUser` (menjaga `ai_raw_json` utuh), API `/api/receipts/[id]` (`GET`/`PATCH`/`DELETE`) & `/confirm`, UI interaktif `ReceiptConfirmForm` (zoom 1x/2x, mobile toggle, tambah/hapus item, live warnings, modal batal aksesibel), serta tes integrasi | `pnpm lint/typecheck/test/build` lulus |
 | 2026-12-02 | Implementasi Fase 2.3: query filter + escape wildcard (`ReceiptListQuerySchema`), `listReceiptsForUser` + `GET /api/receipts`, halaman `/receipts` (pencarian, filter tanggal/kategori, paginasi, empty/loading/error state), halaman detail `/receipts/[id]` + `DeleteReceiptButton`, serta tes integrasi | `pnpm lint/typecheck/test/build` lulus |
 | 2026-12-04 | Implementasi Fase 2.4: helper kuota harian WIB (`lib/usage/quota.ts`), cache hash gambar per-user (`findCachedReceiptByHash`), integrasi rate limit atomik & cache di `POST /api/receipts/scan`, endpoint `GET /api/usage`, komponen `QuotaNotice` di `/scan`, `/dashboard`, `/settings`, serta tes kuota & cache | Seluruh tugas Fase 2 (MVP) selesai di lokal; siap lanjut ke Fase 3.1 (Dashboard & Export CSV) |
+| 2026-12-04 | Implementasi Fase 3.1: agregasi statistik & filter rentang WIB (`lib/stats/`), endpoint `GET /api/stats/summary`, generator CSV anti-formula-injection (`lib/export/csv.ts`) + `GET /api/export/csv`, grafik Recharts non-pelangi (`components/dashboard/DashboardCharts.tsx`), halaman `/dashboard` (loading/error/empty states, filter tanggal, 5 toko teratas, 5 struk terakhir), tombol Export CSV di `/dashboard` & `/receipts`, serta tes statistik & CSV | `pnpm lint`, `format:check`, `typecheck`, `test`, dan `build` lulus |

@@ -1,64 +1,339 @@
 import Link from "next/link";
+import { DashboardCharts } from "@/components/dashboard/DashboardCharts";
 import { QuotaNotice } from "@/components/usage/QuotaNotice";
 import { requirePageUser } from "@/lib/auth/session";
+import { formatIndonesianDate } from "@/lib/parsers/date";
+import { formatRupiah } from "@/lib/parsers/rupiah";
+import {
+  resolveStatsDateRange,
+  StatsSummaryQuerySchema,
+} from "@/lib/stats/schemas";
+import { getDashboardSummaryForUser } from "@/lib/stats/summary";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
   getDailyUsageForUser,
   type DailyUsageSummary,
 } from "@/lib/usage/quota";
 
-export default async function DashboardPage() {
-  const user = await requirePageUser();
+interface DashboardPageProps {
+  searchParams: Promise<{
+    from?: string;
+    to?: string;
+  }>;
+}
 
-  let usage: DailyUsageSummary | null = null;
-  try {
-    usage = await getDailyUsageForUser(user.id);
-  } catch {
-    usage = null;
-  }
+function buildExportCsvHref(from: string, to: string): string {
+  const params = new URLSearchParams();
+  params.set("from", from);
+  params.set("to", to);
+  return `/api/export/csv?${params.toString()}`;
+}
+
+export default async function DashboardPage({
+  searchParams,
+}: DashboardPageProps) {
+  const rawParams = await searchParams;
+  const user = await requirePageUser();
+  const supabase = await createSupabaseServerClient();
+
+  const parsedQuery = StatsSummaryQuerySchema.safeParse({
+    from: rawParams.from,
+    to: rawParams.to,
+  });
+
+  const queryErrorMessage = parsedQuery.success
+    ? null
+    : (parsedQuery.error.issues[0]?.message ??
+      "Rentang tanggal filter tidak valid.");
+
+  const activeRange = resolveStatsDateRange(
+    parsedQuery.success ? parsedQuery.data : {}
+  );
+
+  const [summary, usage] = await Promise.all([
+    getDashboardSummaryForUser(supabase, user.id, activeRange),
+    getDailyUsageForUser(user.id).catch((): DailyUsageSummary | null => null),
+  ]);
+
+  const periodHeading = activeRange.isDefaultRange
+    ? `Bulan ini (${formatIndonesianDate(activeRange.from)} s.d. ${formatIndonesianDate(activeRange.to)})`
+    : `${formatIndonesianDate(activeRange.from)} s.d. ${formatIndonesianDate(activeRange.to)}`;
+
+  const exportCsvHref = buildExportCsvHref(activeRange.from, activeRange.to);
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-xl font-semibold tracking-tight text-ink sm:text-2xl">
-          Ringkasan Pengeluaran
-        </h1>
-        <p className="text-sm text-muted">
-          Masuk sebagai <span className="font-mono text-ink">{user.email}</span>
-        </p>
+    <div className="space-y-6 pb-20">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-1">
+          <h1 className="text-xl font-semibold tracking-tight text-ink sm:text-2xl">
+            Ringkasan Pengeluaran
+          </h1>
+          <p className="text-sm text-muted">{periodHeading}</p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {summary.hasAnyConfirmedReceipt ? (
+            <a
+              href={exportCsvHref}
+              className="inline-flex min-h-[44px] items-center justify-center rounded-[6px] border border-control bg-surface px-4 py-2 text-sm font-medium text-ink transition-colors duration-150 hover:bg-subtle"
+            >
+              Export CSV
+            </a>
+          ) : null}
+          <Link
+            href="/scan"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-[6px] bg-money px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-money-hover"
+          >
+            Scan Struk
+          </Link>
+        </div>
       </div>
 
       {usage ? <QuotaNotice usage={usage} /> : null}
 
-      <section
-        aria-labelledby="empty-dashboard-heading"
-        className="rounded-[10px] border border-hairline bg-surface p-6"
-      >
-        <h2
-          id="empty-dashboard-heading"
-          className="text-base font-semibold text-ink"
+      {!summary.hasAnyConfirmedReceipt ? (
+        <section
+          aria-labelledby="empty-dashboard-heading"
+          className="rounded-[10px] border border-hairline bg-surface p-6"
         >
-          Belum ada struk tersimpan
-        </h2>
-        <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-muted">
-          Foto struk pertama Anda untuk mulai mencatat pengeluaran. Grafik per
-          kategori, tren bulanan, dan daftar 5 transaksi terbaru akan tampil di
-          sini setelah ada struk yang dikonfirmasi.
-        </p>
-        <div className="mt-5 flex flex-wrap gap-3">
-          <Link
-            href="/scan"
-            className="inline-flex min-h-[44px] items-center justify-center rounded-[6px] bg-money px-4 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-money-hover"
+          <h2
+            id="empty-dashboard-heading"
+            className="text-base font-semibold text-ink"
           >
-            Scan Struk Pertama
-          </Link>
-          <Link
-            href="/receipts"
-            className="inline-flex min-h-[44px] items-center justify-center rounded-[6px] border border-control bg-surface px-4 py-2.5 text-sm font-medium text-ink transition-colors duration-150 hover:bg-subtle"
+            Belum ada struk bulan ini
+          </h2>
+          <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-muted">
+            Foto struk pertama Anda untuk mulai mencatat pengeluaran. Grafik per
+            kategori, tren 6 bulan terakhir, 5 toko teratas, dan daftar struk
+            terbaru akan tampil di sini setelah ada struk yang dikonfirmasi.
+          </p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <Link
+              href="/scan"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-[6px] bg-money px-4 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-money-hover"
+            >
+              Scan Struk Pertama
+            </Link>
+            <Link
+              href="/receipts"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-[6px] border border-control bg-surface px-4 py-2.5 text-sm font-medium text-ink transition-colors duration-150 hover:bg-subtle"
+            >
+              Lihat Riwayat
+            </Link>
+          </div>
+        </section>
+      ) : (
+        <>
+          <section
+            aria-labelledby="date-filter-heading"
+            className="rounded-[10px] border border-hairline bg-surface p-4"
           >
-            Lihat Riwayat
-          </Link>
-        </div>
-      </section>
+            <h2 id="date-filter-heading" className="sr-only">
+              Filter rentang tanggal
+            </h2>
+            <form
+              method="GET"
+              action="/dashboard"
+              className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-end"
+            >
+              <div className="space-y-1">
+                <label
+                  htmlFor="dashboard-from"
+                  className="block text-[13px] font-medium text-muted"
+                >
+                  Dari tanggal
+                </label>
+                <input
+                  id="dashboard-from"
+                  name="from"
+                  type="date"
+                  defaultValue={activeRange.from}
+                  className="min-h-[44px] w-full rounded-[6px] border border-control bg-surface px-3 py-2 text-base text-ink sm:text-sm"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label
+                  htmlFor="dashboard-to"
+                  className="block text-[13px] font-medium text-muted"
+                >
+                  Sampai tanggal
+                </label>
+                <input
+                  id="dashboard-to"
+                  name="to"
+                  type="date"
+                  defaultValue={activeRange.to}
+                  className="min-h-[44px] w-full rounded-[6px] border border-control bg-surface px-3 py-2 text-base text-ink sm:text-sm"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-[6px] bg-money px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-money-hover"
+              >
+                Terapkan
+              </button>
+
+              {!activeRange.isDefaultRange ? (
+                <Link
+                  href="/dashboard"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-[6px] border border-control bg-surface px-4 py-2 text-sm font-medium text-ink transition-colors duration-150 hover:bg-subtle"
+                >
+                  Bulan Ini
+                </Link>
+              ) : null}
+            </form>
+
+            {queryErrorMessage ? (
+              <p role="alert" className="mt-2.5 text-sm text-danger-text">
+                {queryErrorMessage}
+              </p>
+            ) : null}
+          </section>
+
+          <section
+            aria-labelledby="period-summary-heading"
+            className="rounded-[10px] border border-hairline bg-surface p-5"
+          >
+            <h2
+              id="period-summary-heading"
+              className="text-[13px] font-medium text-muted"
+            >
+              Total pengeluaran periode terpilih
+            </h2>
+            <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-2">
+              <p className="font-mono text-2xl font-semibold tracking-tight text-ink tabular-nums sm:text-3xl">
+                {formatRupiah(summary.periodTotal)}
+              </p>
+              <p className="font-mono text-sm text-muted tabular-nums">
+                {summary.receiptCount} struk terkonfirmasi
+              </p>
+            </div>
+            {summary.byCategory[0] ? (
+              <p className="mt-2 text-xs text-muted">
+                Kategori terbesar:{" "}
+                <span className="font-medium text-ink">
+                  {summary.byCategory[0].category}
+                </span>{" "}
+                ({summary.byCategory[0].percentage}%)
+              </p>
+            ) : (
+              <p className="mt-2 text-xs text-muted">
+                Tidak ada struk terkonfirmasi pada rentang tanggal ini. Ubah
+                rentang tanggal atau{" "}
+                <Link href="/dashboard" className="underline text-money">
+                  kembali ke bulan ini
+                </Link>
+                .
+              </p>
+            )}
+          </section>
+
+          <DashboardCharts
+            byCategory={summary.byCategory}
+            monthlyTrend={summary.monthlyTrend}
+            periodHeading={periodHeading}
+          />
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <section
+              aria-labelledby="top-merchants-heading"
+              className="rounded-[10px] border border-hairline bg-surface p-5"
+            >
+              <h2
+                id="top-merchants-heading"
+                className="text-base font-semibold text-ink"
+              >
+                5 Toko Teratas
+              </h2>
+              <p className="mt-0.5 text-xs text-muted">
+                Berdasarkan total belanja pada periode terpilih
+              </p>
+
+              {summary.topMerchants.length === 0 ? (
+                <p className="mt-4 text-sm text-muted">
+                  Belum ada data toko pada rentang tanggal ini.
+                </p>
+              ) : (
+                <ul className="mt-4 divide-y divide-hairline">
+                  {summary.topMerchants.map((merchant, idx) => (
+                    <li
+                      key={`${merchant.merchant}-${idx}`}
+                      className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-ink">
+                          {merchant.merchant}
+                        </p>
+                        <p className="text-xs text-muted">
+                          {merchant.count} transaksi
+                        </p>
+                      </div>
+                      <p className="shrink-0 font-mono text-sm font-medium text-ink tabular-nums">
+                        {formatRupiah(merchant.total)}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            <section
+              aria-labelledby="recent-receipts-heading"
+              className="rounded-[10px] border border-hairline bg-surface p-5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2
+                    id="recent-receipts-heading"
+                    className="text-base font-semibold text-ink"
+                  >
+                    5 Struk Terakhir
+                  </h2>
+                  <p className="mt-0.5 text-xs text-muted">
+                    Pengeluaran terkonfirmasi terbaru
+                  </p>
+                </div>
+                <Link
+                  href="/receipts"
+                  className="inline-flex min-h-[44px] items-center text-sm font-medium text-money hover:underline"
+                >
+                  Lihat semua struk
+                </Link>
+              </div>
+
+              <ul className="mt-3 divide-y divide-hairline">
+                {summary.recentReceipts.map((receipt) => (
+                  <li key={receipt.id} className="py-2.5 first:pt-0 last:pb-0">
+                    <Link
+                      href={`/receipts/${receipt.id}`}
+                      className="flex items-center justify-between gap-3 rounded-[6px] py-1 transition-colors duration-150 hover:bg-subtle"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-ink">
+                          {receipt.merchant ?? "Toko Tanpa Nama"}
+                        </p>
+                        <p className="text-xs text-muted">
+                          {receipt.purchase_date
+                            ? formatIndonesianDate(receipt.purchase_date)
+                            : "Tanggal belum diisi"}{" "}
+                          · {receipt.category ?? "Lainnya"}
+                        </p>
+                      </div>
+                      <p className="shrink-0 font-mono text-sm font-medium text-ink tabular-nums">
+                        {receipt.total !== null
+                          ? formatRupiah(receipt.total)
+                          : "-"}
+                      </p>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </div>
+        </>
+      )}
     </div>
   );
 }
