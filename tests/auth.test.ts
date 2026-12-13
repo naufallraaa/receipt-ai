@@ -71,6 +71,7 @@ describe("auth route helpers", () => {
     expect(isProtectedApiPath("/api/receipts/scan")).toBe(true);
     expect(isProtectedApiPath("/api/stats/summary")).toBe(true);
     expect(isProtectedApiPath("/api/export/csv")).toBe(true);
+    expect(isProtectedApiPath("/api/feedback/export")).toBe(true);
     expect(isProtectedApiPath("/api/usage")).toBe(true);
     expect(isProtectedApiPath("/api/account")).toBe(true);
     expect(isProtectedApiPath("/api/health")).toBe(false);

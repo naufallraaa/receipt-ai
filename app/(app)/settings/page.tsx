@@ -1,10 +1,16 @@
 import Link from "next/link";
 import { logoutAction } from "@/app/(auth)/actions";
 import { InstallAppCard } from "@/components/pwa/InstallAppCard";
+import { AiFeedbackCard } from "@/components/settings/AiFeedbackCard";
 import { DeleteAccountSection } from "@/components/settings/DeleteAccountSection";
 import { QuotaNotice } from "@/components/usage/QuotaNotice";
+import {
+  getFeedbackSummaryForUser,
+  type FeedbackSummary,
+} from "@/lib/ai/feedback";
 import { isDemoUserEmail } from "@/lib/auth/demo";
 import { requirePageUser } from "@/lib/auth/session";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
   getDailyUsageForUser,
   type DailyUsageSummary,
@@ -13,13 +19,14 @@ import {
 export default async function SettingsPage() {
   const user = await requirePageUser();
   const isDemoAccount = isDemoUserEmail(user.email);
+  const supabase = await createSupabaseServerClient();
 
-  let usage: DailyUsageSummary | null = null;
-  try {
-    usage = await getDailyUsageForUser(user.id);
-  } catch {
-    usage = null;
-  }
+  const [usage, feedback] = await Promise.all([
+    getDailyUsageForUser(user.id).catch((): DailyUsageSummary | null => null),
+    getFeedbackSummaryForUser(supabase, user.id).catch(
+      (): FeedbackSummary | null => null
+    ),
+  ]);
 
   return (
     <div className="mx-auto max-w-xl space-y-6">
@@ -87,6 +94,8 @@ export default async function SettingsPage() {
           </Link>
         </div>
       </section>
+
+      {feedback ? <AiFeedbackCard feedback={feedback} /> : null}
 
       <InstallAppCard />
 

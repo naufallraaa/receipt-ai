@@ -9,6 +9,7 @@ const PROTECTED_API_PREFIXES = [
   "/api/receipts",
   "/api/stats",
   "/api/export",
+  "/api/feedback",
   "/api/usage",
   "/api/account",
 ] as const;
