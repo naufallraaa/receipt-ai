@@ -2,6 +2,7 @@ import Link from "next/link";
 import { loginAction } from "@/app/(auth)/actions";
 import { AuthForm } from "@/components/auth/AuthForm";
 import { DemoLoginButton } from "@/components/auth/DemoLoginButton";
+import { GoogleAuthButton } from "@/components/auth/GoogleAuthButton";
 import { hasDemoAccountConfig } from "@/lib/auth/demo";
 import { sanitizeRedirectPath } from "@/lib/auth/routes";
 
@@ -58,6 +59,15 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
               secara permanen.
             </div>
           ) : null}
+
+          <div className="mb-5">
+            <GoogleAuthButton nextPath={nextPath} />
+            <div className="my-5 flex items-center gap-3 text-xs text-muted">
+              <span className="h-px flex-1 bg-hairline" />
+              <span>atau masuk dengan email</span>
+              <span className="h-px flex-1 bg-hairline" />
+            </div>
+          </div>
 
           <AuthForm
             mode="login"

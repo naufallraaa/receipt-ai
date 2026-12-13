@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { registerAction } from "@/app/(auth)/actions";
 import { AuthForm } from "@/components/auth/AuthForm";
+import { GoogleAuthButton } from "@/components/auth/GoogleAuthButton";
 
 export default function RegisterPage() {
   return (
@@ -31,6 +32,15 @@ export default function RegisterPage() {
             <p className="text-sm text-muted">
               Mulai simpan catatan struk belanja Anda secara terstruktur.
             </p>
+          </div>
+
+          <div className="mb-5">
+            <GoogleAuthButton label="Daftar dengan Google" />
+            <div className="my-5 flex items-center gap-3 text-xs text-muted">
+              <span className="h-px flex-1 bg-hairline" />
+              <span>atau daftar dengan email</span>
+              <span className="h-px flex-1 bg-hairline" />
+            </div>
           </div>
 
           <AuthForm mode="register" action={registerAction} />

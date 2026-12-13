@@ -149,6 +149,59 @@ export async function registerAction(
   };
 }
 
+export async function googleLoginAction(
+  _prevState: AuthFormState,
+  formData: FormData
+): Promise<AuthFormState> {
+  if (!hasSupabasePublicConfig()) {
+    return {
+      status: "error",
+      message:
+        "Konfigurasi Supabase belum diisi di server. Lengkapi variabel lingkungan terlebih dahulu.",
+    };
+  }
+
+  const nextPath = sanitizeRedirectPath(
+    String(formData.get("next") ?? ""),
+    "/dashboard"
+  );
+  const headerStore = await headers();
+  const host = headerStore.get("x-forwarded-host") ?? headerStore.get("host");
+  const proto = headerStore.get("x-forwarded-proto") ?? "http";
+  const origin =
+    headerStore.get("origin") ?? (host ? `${proto}://${host}` : null);
+
+  if (!origin) {
+    return {
+      status: "error",
+      message: "Gagal menentukan alamat callback autentikasi.",
+    };
+  }
+
+  const callbackUrl = new URL("/auth/callback", origin);
+  if (nextPath !== "/dashboard") {
+    callbackUrl.searchParams.set("next", nextPath);
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: callbackUrl.toString(),
+    },
+  });
+
+  if (error || !data.url) {
+    return {
+      status: "error",
+      message:
+        "Gagal memulai login Google. Pastikan provider Google sudah diaktifkan di Supabase.",
+    };
+  }
+
+  redirect(data.url);
+}
+
 export async function demoLoginAction(): Promise<AuthFormState> {
   if (!hasSupabasePublicConfig()) {
     return {
