@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { PwaRegistrar } from "@/components/pwa/PwaRegistrar";
 import "./globals.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -20,6 +21,22 @@ export const metadata: Metadata = {
   title: "ReceiptAI | Pencatat Pengeluaran dari Struk Belanja",
   description:
     "Potret struk belanja, periksa hasil pembacaan, dan rekap pengeluaran Rupiah Anda dengan rapi.",
+  applicationName: "ReceiptAI",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "ReceiptAI",
+  },
+  formatDetection: {
+    telephone: false,
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#1B5E3F",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -33,6 +50,7 @@ export default function RootLayout({
       className={`${plusJakarta.variable} ${ibmPlexMono.variable}`}
     >
       <body className="min-h-screen bg-canvas text-ink antialiased">
+        <PwaRegistrar />
         {children}
       </body>
     </html>

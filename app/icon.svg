@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="ReceiptAI">
+  <rect width="512" height="512" rx="112" fill="#1B5E3F"/>
+  <path
+    d="M148 104h216a20 20 0 0 1 20 20v274l-36-22-36 22-36-22-36 22-36-22-36 22-20-12V124a20 20 0 0 1 20-20Z"
+    fill="#FAF9F6"
+  />
+  <rect x="184" y="162" width="144" height="20" rx="10" fill="#1C1917"/>
+  <rect x="184" y="212" width="96" height="16" rx="8" fill="#8A857C"/>
+  <rect x="296" y="212" width="32" height="16" rx="8" fill="#1C1917"/>
+  <rect x="184" y="252" width="84" height="16" rx="8" fill="#8A857C"/>
+  <rect x="284" y="252" width="44" height="16" rx="8" fill="#1C1917"/>
+  <rect x="184" y="298" width="144" height="4" rx="2" fill="#E5E3DC"/>
+  <rect x="184" y="322" width="64" height="18" rx="9" fill="#1B5E3F"/>
+  <rect x="268" y="322" width="60" height="18" rx="9" fill="#1B5E3F"/>
+</svg>

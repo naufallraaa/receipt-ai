@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { logoutAction } from "@/app/(auth)/actions";
+import { InstallAppCard } from "@/components/pwa/InstallAppCard";
 import { DeleteAccountSection } from "@/components/settings/DeleteAccountSection";
 import { QuotaNotice } from "@/components/usage/QuotaNotice";
 import { isDemoUserEmail } from "@/lib/auth/demo";
@@ -86,6 +87,8 @@ export default async function SettingsPage() {
           </Link>
         </div>
       </section>
+
+      <InstallAppCard />
 
       <DeleteAccountSection
         userEmail={user.email ?? ""}
