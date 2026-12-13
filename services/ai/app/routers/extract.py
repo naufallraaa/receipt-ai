@@ -1,7 +1,7 @@
 import hmac
 import logging
 import uuid
-from fastapi import APIRouter, Depends, File, Header, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, UploadFile, status
 from app.config import Settings, get_settings
 from app.schemas.extraction import InternalExtractResponse
 from app.services.gemini_extractor import (
@@ -48,6 +48,10 @@ def verify_internal_api_key(
 )
 async def extract_receipt(
     file: UploadFile = File(...),
+    override_model: str | None = Form(default=None),
+    enable_escalation: bool | None = Form(default=None),
+    enable_few_shot: bool = Form(default=True),
+    enable_ocr_fallback: bool | None = Form(default=None),
     settings: Settings = Depends(get_settings),
 ) -> InternalExtractResponse:
     request_id = str(uuid.uuid4())
@@ -67,7 +71,14 @@ async def extract_receipt(
         )
 
     try:
-        result = extract_receipt_from_bytes(raw_bytes, settings=settings)
+        result = extract_receipt_from_bytes(
+            raw_bytes,
+            settings=settings,
+            override_model=override_model,
+            allow_escalation=enable_escalation,
+            allow_ocr_fallback=enable_ocr_fallback,
+            use_few_shot=enable_few_shot,
+        )
         logger.info(
             "extract request_id=%s status=200 model=%s latency_ms=%d retries=%d escalated=%s fallback=%s is_receipt=%s",
             request_id,

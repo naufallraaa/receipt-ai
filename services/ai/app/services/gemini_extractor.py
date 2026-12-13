@@ -26,6 +26,7 @@ from app.services.prompt import (
     RETRY_CORRECTION_PROMPT,
     SYSTEM_PROMPT,
     USER_EXTRACT_PROMPT,
+    get_system_prompt,
 )
 from app.validators.receipt import validate_receipt_business_rules
 
@@ -66,10 +67,11 @@ class GoogleGenAIRunner:
         mime_type: str,
         model: str,
         prompt: str,
+        system_instruction: str = SYSTEM_PROMPT,
     ) -> str:
         image_part = types.Part.from_bytes(data=image_bytes, mime_type=mime_type)
         config = types.GenerateContentConfig(
-            system_instruction=SYSTEM_PROMPT,
+            system_instruction=system_instruction,
             response_mime_type="application/json",
             response_schema=ReceiptExtraction,
             temperature=0.1,
@@ -109,14 +111,18 @@ def _call_model_guarded(
     mime_type: str,
     model: str,
     prompt: str,
+    system_instruction: str | None = None,
 ) -> str:
     try:
-        return runner.generate_receipt_json(
-            image_bytes=image_bytes,
-            mime_type=mime_type,
-            model=model,
-            prompt=prompt,
-        )
+        kwargs: dict[str, Any] = {
+            "image_bytes": image_bytes,
+            "mime_type": mime_type,
+            "model": model,
+            "prompt": prompt,
+        }
+        if system_instruction is not None:
+            kwargs["system_instruction"] = system_instruction
+        return runner.generate_receipt_json(**kwargs)
     except InvalidAIOutputError:
         raise
     except genai_errors.APIError as exc:
@@ -193,6 +199,7 @@ def _run_model_with_single_retry(
     image_bytes: bytes,
     mime_type: str,
     model: str,
+    system_instruction: str | None = None,
 ) -> tuple[ReceiptExtraction, int]:
     retry_count = 0
     try:
@@ -202,6 +209,7 @@ def _run_model_with_single_retry(
             mime_type=mime_type,
             model=model,
             prompt=USER_EXTRACT_PROMPT,
+            system_instruction=system_instruction,
         )
         return _parse_and_validate_json(raw_json), retry_count
     except InvalidAIOutputError:
@@ -212,6 +220,7 @@ def _run_model_with_single_retry(
             mime_type=mime_type,
             model=model,
             prompt=f"{USER_EXTRACT_PROMPT}\n\n{RETRY_CORRECTION_PROMPT}",
+            system_instruction=system_instruction,
         )
         return _parse_and_validate_json(raw_json), retry_count
 
@@ -261,6 +270,7 @@ def extract_receipt_from_bytes(
     override_model: str | None = None,
     allow_escalation: bool | None = None,
     allow_ocr_fallback: bool | None = None,
+    use_few_shot: bool = True,
 ) -> InternalExtractResponse:
     """
     Preprocesses image bytes, calls Gemini Vision with strict schema:
@@ -301,6 +311,7 @@ def extract_receipt_from_bytes(
     runner = runner_factory(settings.gemini_api_key)
     primary_model = (override_model or settings.gemini_model).strip()
     escalation_model = settings.gemini_escalation_model.strip()
+    system_instruction = None if use_few_shot else get_system_prompt(use_few_shot=False)
 
     try:
         extraction, retry_count = _run_model_with_single_retry(
@@ -308,6 +319,7 @@ def extract_receipt_from_bytes(
             image_bytes=processed.bytes_data,
             mime_type=processed.mime_type,
             model=primary_model,
+            system_instruction=system_instruction,
         )
     except (ProviderRateLimitError, UpstreamAIError, InvalidAIOutputError):
         if use_ocr_fallback:
@@ -346,6 +358,7 @@ def extract_receipt_from_bytes(
                 mime_type=processed.mime_type,
                 model=escalation_model,
                 prompt=USER_EXTRACT_PROMPT,
+                system_instruction=system_instruction,
             )
             escalated_extraction = _parse_and_validate_json(escalated_raw)
             escalated_warnings = (

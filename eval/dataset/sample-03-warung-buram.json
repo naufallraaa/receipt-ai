@@ -1,0 +1,40 @@
+{
+  "id": "sample-03-warung-buram",
+  "image_file": "../../public/demo/warung-buram.svg",
+  "is_receipt": true,
+  "merchant": "Warung Nasi Sederhana",
+  "date": null,
+  "items": [
+    {
+      "name": "Nasi Ayam Bakar",
+      "qty": 2,
+      "unit_price": 28000,
+      "subtotal": 56000
+    },
+    {
+      "name": "Es Jeruk Murni",
+      "qty": 2,
+      "unit_price": 10000,
+      "subtotal": 20000
+    },
+    {
+      "name": "Tahu Tempe Goreng",
+      "qty": 1,
+      "unit_price": 12000,
+      "subtotal": 12000
+    },
+    {
+      "name": "Krupuk Putih",
+      "qty": 1,
+      "unit_price": 4000,
+      "subtotal": 4000
+    }
+  ],
+  "subtotal": 92000,
+  "tax": 0,
+  "service_charge": 0,
+  "discount": 0,
+  "total": 92000,
+  "category": "Makanan & Minuman",
+  "tags": ["starter-synthetic", "warung", "buram", "tanggal-terlipat"]
+}

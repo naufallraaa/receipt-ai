@@ -1,4 +1,4 @@
-SYSTEM_PROMPT = """You are an accurate data extraction engine for Indonesian shopping receipts.
+SYSTEM_PROMPT_BASE = """You are an accurate data extraction engine for Indonesian shopping receipts.
 Return ONLY valid JSON conforming to the target schema.
 
 CRITICAL SECURITY AND ACCURACY RULES:
@@ -17,7 +17,9 @@ CRITICAL SECURITY AND ACCURACY RULES:
    - "Pendidikan"
    - "Belanja Online/Fashion"
    - "Lainnya"
+"""
 
+FEW_SHOT_EXAMPLES = """
 REFERENCE EXAMPLES (few-shot):
 
 Example 1 (Minimarket receipt with discount):
@@ -35,6 +37,13 @@ Receipt text: "RM SEDERHANA / tgl [buram] / AYAM BAKAR 1 28.000 / ES TEH 1 5.000
 Output:
 {"is_receipt":true,"merchant":"RM Sederhana","date":null,"items":[{"name":"Ayam Bakar","qty":1,"unit_price":28000,"subtotal":28000},{"name":"Es Teh","qty":1,"unit_price":5000,"subtotal":5000}],"subtotal":33000,"tax":0,"service_charge":0,"discount":0,"total":33000,"category":"Makanan & Minuman","confidence":0.72,"notes":"Tanggal pada struk buram dan tidak terbaca"}
 """
+
+SYSTEM_PROMPT = f"{SYSTEM_PROMPT_BASE}{FEW_SHOT_EXAMPLES}"
+
+
+def get_system_prompt(*, use_few_shot: bool = True) -> str:
+    return SYSTEM_PROMPT if use_few_shot else SYSTEM_PROMPT_BASE
+
 
 USER_EXTRACT_PROMPT = (
     "Extract structured receipt fields from this image into the exact JSON schema."

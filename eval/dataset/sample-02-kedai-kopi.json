@@ -1,0 +1,34 @@
+{
+  "id": "sample-02-kedai-kopi",
+  "image_file": "../../public/demo/kedai-kopi.svg",
+  "is_receipt": true,
+  "merchant": "Kedai Kopi Nusantara",
+  "date": "2026-12-03",
+  "items": [
+    {
+      "name": "Es Kopi Susu Gula Aren",
+      "qty": 2,
+      "unit_price": 24000,
+      "subtotal": 48000
+    },
+    {
+      "name": "Croissant Butter",
+      "qty": 1,
+      "unit_price": 28000,
+      "subtotal": 28000
+    },
+    {
+      "name": "Teh Melati Dingin",
+      "qty": 1,
+      "unit_price": 18000,
+      "subtotal": 18000
+    }
+  ],
+  "subtotal": 94000,
+  "tax": 9870,
+  "service_charge": 4700,
+  "discount": 0,
+  "total": 108570,
+  "category": "Makanan & Minuman",
+  "tags": ["starter-synthetic", "kafe", "pajak", "service-charge"]
+}
