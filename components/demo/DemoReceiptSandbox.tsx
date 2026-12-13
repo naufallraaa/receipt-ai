@@ -536,10 +536,14 @@ export function DemoReceiptSandbox({ samples }: DemoReceiptSandboxProps) {
 
                       <div className="mt-2 grid grid-cols-3 gap-2">
                         <div>
-                          <label className="block text-[11px] text-muted">
+                          <label
+                            htmlFor={`${item.key}-qty`}
+                            className="block text-[11px] text-muted"
+                          >
                             Qty
                           </label>
                           <input
+                            id={`${item.key}-qty`}
                             type="number"
                             min={1}
                             value={item.qty}
@@ -550,10 +554,14 @@ export function DemoReceiptSandbox({ samples }: DemoReceiptSandboxProps) {
                           />
                         </div>
                         <div>
-                          <label className="block text-[11px] text-muted">
+                          <label
+                            htmlFor={`${item.key}-unit`}
+                            className="block text-[11px] text-muted"
+                          >
                             Harga Satuan
                           </label>
                           <input
+                            id={`${item.key}-unit`}
                             type="text"
                             inputMode="numeric"
                             value={item.unitPrice}
@@ -568,10 +576,14 @@ export function DemoReceiptSandbox({ samples }: DemoReceiptSandboxProps) {
                           />
                         </div>
                         <div>
-                          <label className="block text-[11px] text-muted">
+                          <label
+                            htmlFor={`${item.key}-subtotal`}
+                            className="block text-[11px] text-muted"
+                          >
                             Subtotal
                           </label>
                           <input
+                            id={`${item.key}-subtotal`}
                             type="text"
                             inputMode="numeric"
                             value={item.subtotal}

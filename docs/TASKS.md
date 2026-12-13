@@ -125,11 +125,11 @@ Kode `FR-xx` merujuk ke nomor kebutuhan fungsional di PRD.
 - [x] Fallback OCR + parser aturan, atau mode input manual saat 429
 
 ### 3.5 Polish dan dokumentasi
-- [ ] Loading state, empty state, error state di semua halaman
+- [x] Loading state, empty state, error state di semua halaman
 - [ ] Uji di Android dan iOS, jaringan lambat, foto gelap/miring
-- [ ] Audit aksesibilitas dasar (kontras, label form)
-- [ ] `README.md` (demo, fitur, arsitektur, cara jalan, hasil evaluasi, tantangan teknis)
-- [ ] `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, `docs/PROMPTS.md`, `docs/PRIVACY.md`
+- [x] Audit aksesibilitas dasar (kontras, label form)
+- [x] `README.md` (demo, fitur, arsitektur, cara jalan, hasil evaluasi, tantangan teknis)
+- [x] `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, `docs/PROMPTS.md`, `docs/PRIVACY.md`
 - [ ] Screenshot dan GIF demo
 - [ ] Video demo < 2 menit
 - [ ] Pastikan tidak ada API key di riwayat git (cek `git log -p | grep -i key`)
@@ -177,3 +177,4 @@ Tulis ide, bug, dan pertanyaan terbuka di sini supaya tidak mengganggu fase akti
 | 2026-12-13 | Implementasi Fase 3.2: 3 struk contoh sintetis (`public/demo/*.svg`) + `lib/demo/samples.ts` + `GET /api/demo/samples` + sandbox interaktif `/demo` (0 kuota), dukungan akun demo opsional (`lib/auth/demo.ts`, `demoLoginAction`, proteksi 403 hapus akun), hapus akun & seluruh data/storage (`lib/db/account.ts`, `DELETE /api/account`, modal konfirmasi `/settings`), halaman kebijakan privasi `/privacy`, serta tes demo & hapus akun | `pnpm lint`, `format:check`, `typecheck`, `test`, dan `build` lulus |
 | 2026-12-13 | Implementasi Fase 3.4: keputusan eskalasi terbatas maks 1x (`services/ai/app/services/escalation.py`), fallback PaddleOCR lazy + rule parser Indonesia (`services/ai/app/services/ocr_fallback.py`), integrasi eskalasi & fallback di `gemini_extractor.py` + log metadata di `extract.py`, banner mode cadangan OCR & confidence rendah di `ReceiptConfirmForm.tsx`, serta tes Python & Next.js | Tes Python `unittest` (parsers + validators + escalation + OCR rule parser) lulus live; `pytest` penuh di `services/ai/` masih menunggu `pip`/Docker untuk dependency FastAPI/Pillow/GenAI |
 | 2026-12-13 | Implementasi Harness Fase 3.3: pisahkan zero-shot/few-shot & override eksperimen di FastAPI (`prompt.py`, `gemini_extractor.py`, `extract.py`), mesin metrik (`eval/metrics.ts`), CLI `eval/run-eval.ts` (`pnpm eval`), panduan + 3 ground truth starter `eval/dataset/`, template `eval/results.md`, dan tes `tests/eval-metrics.test.ts` | Benchmark live (30-50 struk asli tanpa PII + `GEMINI_API_KEY`) menunggu dataset asli; mode `--dry-run` dan seluruh tes metrik lulus |
+| 2026-12-13 | Implementasi Fase 3.5: lengkapi `loading.tsx`/`error.tsx` di `/scan`, `/settings`, `/receipts/[id]/confirm`, serta global `app/not-found.tsx` & `app/error.tsx`; audit aksesibilitas & kebersihan kode; tulis dokumentasi portofolio `README.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, `docs/PROMPTS.md`, dan `docs/PRIVACY.md` | Uji perangkat HP live, screenshot/GIF/video demo, dan audit `git log` dilakukan manual oleh pemilik proyek setelah deploy |
