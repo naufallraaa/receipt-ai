@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { extractReceiptWithAi } from "@/lib/ai/client";
 import {
   InternalExtractResponseSchema,
   ReceiptExtractionSchema,
@@ -121,5 +122,96 @@ describe("ReceiptExtractionSchema contract", () => {
       validation_warnings: [],
     });
     expect(parsed.success).toBe(true);
+  });
+});
+
+describe("extractReceiptWithAi upstream headers", () => {
+  const originalEnv = { ...process.env };
+
+  afterEach(() => {
+    process.env = { ...originalEnv };
+    vi.unstubAllGlobals();
+  });
+
+  it("sends Authorization Bearer header when AI_SERVICE_BEARER_TOKEN is configured for private HF Spaces", async () => {
+    process.env.AI_SERVICE_URL = "https://user-receipt-worker.hf.space/";
+    process.env.INTERNAL_SERVICE_KEY = "shared-internal-secret";
+    process.env.AI_SERVICE_BEARER_TOKEN = "hf_read_token_123";
+
+    const mockFetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          extraction: buildValidExtraction(),
+          meta: {
+            ai_model: "gemini-3.5-flash-lite",
+            latency_ms: 820,
+            retry_count: 0,
+            escalated: false,
+            fallback_used: null,
+            image_hash: "a".repeat(64),
+          },
+          validation_warnings: [],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      )
+    );
+    vi.stubGlobal("fetch", mockFetch);
+
+    const result = await extractReceiptWithAi({
+      bytes: new Uint8Array([0xff, 0xd8, 0xff]),
+      mimeType: "image/jpeg",
+      filename: "receipt.jpg",
+    });
+
+    expect(result.ok).toBe(true);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    const [url, init] = mockFetch.mock.calls[0] as [
+      string,
+      { headers: Record<string, string> },
+    ];
+    expect(url).toBe(
+      "https://user-receipt-worker.hf.space/internal/v1/extract"
+    );
+    expect(init.headers["X-Internal-API-Key"]).toBe("shared-internal-secret");
+    expect(init.headers.Authorization).toBe("Bearer hf_read_token_123");
+  });
+
+  it("omits Authorization header when AI_SERVICE_BEARER_TOKEN is empty", async () => {
+    process.env.AI_SERVICE_URL = "https://user-receipt-worker.hf.space";
+    process.env.INTERNAL_SERVICE_KEY = "shared-internal-secret";
+    delete process.env.AI_SERVICE_BEARER_TOKEN;
+
+    const mockFetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          extraction: buildValidExtraction(),
+          meta: {
+            ai_model: "gemini-3.5-flash-lite",
+            latency_ms: 750,
+            retry_count: 0,
+            escalated: false,
+            fallback_used: null,
+            image_hash: "b".repeat(64),
+          },
+          validation_warnings: [],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      )
+    );
+    vi.stubGlobal("fetch", mockFetch);
+
+    const result = await extractReceiptWithAi({
+      bytes: new Uint8Array([0xff, 0xd8, 0xff]),
+      mimeType: "image/jpeg",
+      filename: "receipt.jpg",
+    });
+
+    expect(result.ok).toBe(true);
+    const [, init] = mockFetch.mock.calls[0] as [
+      string,
+      { headers: Record<string, string> },
+    ];
+    expect(init.headers["X-Internal-API-Key"]).toBe("shared-internal-secret");
+    expect(init.headers.Authorization).toBeUndefined();
   });
 });

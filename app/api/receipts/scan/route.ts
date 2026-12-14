@@ -25,6 +25,8 @@ import {
   validateReceiptBusinessRules,
 } from "@/lib/validators/receipt";
 
+export const maxDuration = 60;
+
 const LOW_CONFIDENCE_THRESHOLD = 0.6;
 
 function isFileLike(value: FormDataEntryValue | null): value is File {

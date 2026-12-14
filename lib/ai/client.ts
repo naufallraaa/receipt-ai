@@ -3,7 +3,24 @@ import {
   type InternalExtractResponse,
 } from "@/lib/ai/schemas";
 
-const AI_EXTRACT_TIMEOUT_MS = 25_000;
+const DEFAULT_AI_EXTRACT_TIMEOUT_MS = 45_000;
+const MIN_AI_EXTRACT_TIMEOUT_MS = 5_000;
+const MAX_AI_EXTRACT_TIMEOUT_MS = 55_000;
+
+function getAiExtractTimeoutMs(): number {
+  const raw = process.env.AI_EXTRACT_TIMEOUT_MS?.trim();
+  if (!raw) {
+    return DEFAULT_AI_EXTRACT_TIMEOUT_MS;
+  }
+  const parsed = Number.parseInt(raw, 10);
+  if (!Number.isFinite(parsed)) {
+    return DEFAULT_AI_EXTRACT_TIMEOUT_MS;
+  }
+  return Math.min(
+    MAX_AI_EXTRACT_TIMEOUT_MS,
+    Math.max(MIN_AI_EXTRACT_TIMEOUT_MS, parsed)
+  );
+}
 
 export type AiExtractResult =
   | { ok: true; data: InternalExtractResponse }
@@ -17,9 +34,14 @@ export type AiExtractResult =
       message: string;
     };
 
-function getAiServiceConfig(): { url: string; internalKey: string } | null {
+function getAiServiceConfig(): {
+  url: string;
+  internalKey: string;
+  bearerToken: string | null;
+} | null {
   const url = process.env.AI_SERVICE_URL?.trim();
   const internalKey = process.env.INTERNAL_SERVICE_KEY?.trim();
+  const bearerToken = process.env.AI_SERVICE_BEARER_TOKEN?.trim() || null;
 
   if (!url || !internalKey) {
     return null;
@@ -28,6 +50,7 @@ function getAiServiceConfig(): { url: string; internalKey: string } | null {
   return {
     url: url.replace(/\/+$/, ""),
     internalKey,
+    bearerToken,
   };
 }
 
@@ -58,15 +81,20 @@ export async function extractReceiptWithAi(params: {
   const blob = new Blob([arrayBuffer], { type: params.mimeType });
   formData.append("file", blob, params.filename);
 
+  const headers: Record<string, string> = {
+    "X-Internal-API-Key": config.internalKey,
+  };
+  if (config.bearerToken) {
+    headers.Authorization = `Bearer ${config.bearerToken}`;
+  }
+
   let response: Response;
   try {
     response = await fetch(`${config.url}/internal/v1/extract`, {
       method: "POST",
-      headers: {
-        "X-Internal-API-Key": config.internalKey,
-      },
+      headers,
       body: formData,
-      signal: AbortSignal.timeout(AI_EXTRACT_TIMEOUT_MS),
+      signal: AbortSignal.timeout(getAiExtractTimeoutMs()),
     });
   } catch {
     return {

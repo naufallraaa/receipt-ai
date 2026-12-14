@@ -15,6 +15,16 @@ app = FastAPI(
 app.include_router(extract_router)
 
 
+@app.get("/")
+def root() -> dict[str, str]:
+    """Root probe for Hugging Face Spaces Docker SDK and load balancers."""
+    return {
+        "status": "ok",
+        "service": "receipt-ai-worker",
+        "health": "/health",
+    }
+
+
 @app.get("/health")
 def health_check() -> dict[str, str]:
     """Liveness check for deployment platforms and Next.js BFF."""
