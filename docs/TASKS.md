@@ -145,7 +145,7 @@ Kode `FR-xx` merujuk ke nomor kebutuhan fungsional di PRD.
 - [x] Split bill: tandai item per orang
 - [ ] Kategorisasi yang belajar dari koreksi pengguna
 - [x] PWA (manifest + service worker)
-- [ ] Tes E2E Playwright untuk alur utama
+- [x] Tes E2E Playwright untuk alur utama
 - [ ] Antarmuka dua bahasa (ID/EN)
 
 ---
@@ -182,3 +182,4 @@ Tulis ide, bug, dan pertanyaan terbuka di sini supaya tidak mengganggu fase akti
 | 2026-12-13 | Polish fitur: preset rentang tanggal 1-klik WIB (`lib/stats/presets.ts`) di `/dashboard` & `/receipts` serta deteksi struk duplikat pintar (toko normalisasi + tanggal + total) di `lib/db/receipts.ts`, `/api/receipts/[id]`, dan banner peringatan di `ReceiptConfirmForm.tsx` | Seluruh unit test preset & duplikat lulus |
 | 2026-12-13 | Implementasi Feedback Loop AI (`lib/ai/feedback.ts`, `GET /api/feedback/export`, kartu `AiFeedbackCard` di `/settings`, proteksi `/api/feedback` di `routes.ts`, serta tes `tests/feedback-loop.test.ts`) | Menghitung % Total Tanpa Edit, rata-rata koreksi/struk, akurasi 4 field, dan ekspor JSON pasangan `(ai_prediction, user_corrected)` untuk bahan few-shot |
 | 2026-12-13 | Implementasi Split Bill (`lib/split-bill/calculator.ts`, `components/receipt/SplitBillPanel.tsx`, `/receipts/[id]/split`, tautan dari detail struk, serta tes `tests/split-bill.test.ts`) | Mendukung item personal & patungan multi-orang, pajak/service/diskon proporsional atau bagi rata, pembulatan integer Rupiah largest-remainder tanpa selisih, dan salin ringkasan WhatsApp |
+| 2026-12-14 | Implementasi Tes E2E Playwright (`playwright.config.ts`, `e2e/landing-and-auth.spec.ts`, `e2e/demo-receipt-flow.spec.ts`, `e2e/pwa-and-api.spec.ts`, script `pnpm test:e2e`) | Menguji viewport desktop `1280×800` dan mobile `360×800` (zero horizontal overflow, auth guard, koreksi live `/demo`, PWA manifest/SW) |
