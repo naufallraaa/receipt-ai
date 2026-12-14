@@ -1,8 +1,13 @@
 import { NextResponse } from "next/server";
+import { resolveDraftCategory } from "@/lib/ai/category-learning";
 import { extractReceiptWithAi } from "@/lib/ai/client";
 import type { ValidationWarning } from "@/lib/ai/schemas";
 import { requireApiUser } from "@/lib/auth/session";
-import { createReceiptDraft, findCachedReceiptByHash } from "@/lib/db/receipts";
+import {
+  createReceiptDraft,
+  findCachedReceiptByHash,
+  findLearnedCategoryForUser,
+} from "@/lib/db/receipts";
 import {
   computeSha256Hex,
   createReceiptSignedUrl,
@@ -209,6 +214,19 @@ export async function POST(request: Request) {
       );
     }
 
+    const learnedMatch =
+      aiResult.ok && aiResult.data.extraction.merchant
+        ? await findLearnedCategoryForUser(
+            supabase,
+            auth.user.id,
+            aiResult.data.extraction.merchant
+          )
+        : null;
+
+    const resolvedCategory = aiResult.ok
+      ? resolveDraftCategory(aiResult.data.extraction.category, learnedMatch)
+      : null;
+
     const businessWarnings: ValidationWarning[] = aiResult.ok
       ? validateReceiptBusinessRules({
           merchant: aiResult.data.extraction.merchant,
@@ -219,12 +237,16 @@ export async function POST(request: Request) {
           service_charge: aiResult.data.extraction.service_charge,
           discount: aiResult.data.extraction.discount,
           total: aiResult.data.extraction.total,
-          category: aiResult.data.extraction.category,
+          category: resolvedCategory?.category ?? null,
         })
       : [];
 
     const warnings: ValidationWarning[] = aiResult.ok
-      ? [...aiResult.data.validation_warnings, ...businessWarnings]
+      ? [
+          ...aiResult.data.validation_warnings,
+          ...businessWarnings,
+          ...(resolvedCategory?.warning ? [resolvedCategory.warning] : []),
+        ]
       : [
           {
             code: aiResult.code,
@@ -252,6 +274,8 @@ export async function POST(request: Request) {
       imagePath,
       imageHash: aiResult.ok ? uploadHash : null,
       extraction: aiResult.ok ? aiResult.data.extraction : null,
+      categoryOverride:
+        resolvedCategory?.applied === true ? resolvedCategory.category : null,
       aiModel: aiResult.ok ? aiResult.data.meta.ai_model : null,
       validationWarnings: dedupedWarnings,
     });
@@ -268,6 +292,16 @@ export async function POST(request: Request) {
         lowConfidence,
         signedUrl,
         extraction: aiResult.ok ? aiResult.data.extraction : null,
+        learnedCategory:
+          resolvedCategory?.applied && resolvedCategory.learned
+            ? {
+                category: resolvedCategory.learned.category,
+                previousAiCategory: resolvedCategory.previousAiCategory,
+                source: resolvedCategory.learned.source,
+                matchedReceipts: resolvedCategory.learned.matchedReceipts,
+                correctedCount: resolvedCategory.learned.correctedCount,
+              }
+            : null,
         validationWarnings: dedupedWarnings,
         message: aiResult.ok
           ? "Hasil pembacaan struk siap diperiksa."

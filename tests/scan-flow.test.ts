@@ -7,6 +7,7 @@ const mockCreateSignedUrl = vi.fn();
 const mockExtractReceiptWithAi = vi.fn();
 const mockCreateReceiptDraft = vi.fn();
 const mockFindCachedReceiptByHash = vi.fn();
+const mockFindLearnedCategoryForUser = vi.fn();
 const mockConsumeDailyScanQuota = vi.fn();
 
 vi.mock("@/lib/auth/session", () => ({
@@ -37,6 +38,11 @@ vi.mock("@/lib/db/receipts", () => ({
     userId: unknown,
     imageHash: unknown
   ) => mockFindCachedReceiptByHash(supabase, userId, imageHash),
+  findLearnedCategoryForUser: (
+    supabase: unknown,
+    userId: unknown,
+    merchant: unknown
+  ) => mockFindLearnedCategoryForUser(supabase, userId, merchant),
 }));
 
 vi.mock("@/lib/usage/quota", () => ({
@@ -77,6 +83,7 @@ describe("POST /api/receipts/scan full Fase 1.3 flow", () => {
       receiptId: "receipt-uuid-1",
     });
     mockFindCachedReceiptByHash.mockResolvedValue(null);
+    mockFindLearnedCategoryForUser.mockResolvedValue(null);
     mockConsumeDailyScanQuota.mockResolvedValue({
       allowed: true,
       reason: "OK",
@@ -402,5 +409,82 @@ describe("POST /api/receipts/scan full Fase 1.3 flow", () => {
     expect(body.error.message).toContain("sistem sedang penuh");
     expect(mockUpload).not.toHaveBeenCalled();
     expect(mockExtractReceiptWithAi).not.toHaveBeenCalled();
+  });
+
+  it("applies learned category override while preserving original AI extraction", async () => {
+    mockFindLearnedCategoryForUser.mockResolvedValue({
+      category: "Tagihan & Utilitas",
+      matchedReceipts: 2,
+      correctedCount: 2,
+      source: "user_correction",
+    });
+    mockExtractReceiptWithAi.mockResolvedValue({
+      ok: true,
+      data: {
+        extraction: {
+          is_receipt: true,
+          merchant: "Tokopedia",
+          date: "2026-12-10",
+          items: [
+            {
+              name: "Token Listrik PLN",
+              qty: 1,
+              unit_price: 100000,
+              subtotal: 100000,
+            },
+          ],
+          subtotal: 100000,
+          tax: 0,
+          service_charge: 0,
+          discount: 0,
+          total: 100000,
+          category: "Belanja Online/Fashion",
+          confidence: 0.93,
+          notes: null,
+        },
+        meta: {
+          ai_model: "gemini-3.5-flash-lite",
+          latency_ms: 910,
+          retry_count: 0,
+          escalated: false,
+          fallback_used: null,
+          image_hash: "f".repeat(64),
+        },
+        validation_warnings: [],
+      },
+    });
+
+    const response = await POST(makeValidJpegRequest());
+    expect(response.status).toBe(201);
+
+    const body = (await response.json()) as {
+      extraction: { category: string };
+      learnedCategory: {
+        category: string;
+        previousAiCategory: string;
+        source: string;
+      } | null;
+      validationWarnings: Array<{ code: string }>;
+    };
+
+    // Original AI extraction remains untouched for honest feedback tracking
+    expect(body.extraction.category).toBe("Belanja Online/Fashion");
+    expect(body.learnedCategory).toEqual({
+      category: "Tagihan & Utilitas",
+      previousAiCategory: "Belanja Online/Fashion",
+      source: "user_correction",
+      matchedReceipts: 2,
+      correctedCount: 2,
+    });
+    expect(
+      body.validationWarnings.some((w) => w.code === "CATEGORY_LEARNED")
+    ).toBe(true);
+
+    const savedArgs = mockCreateReceiptDraft.mock.calls[0]?.[1] as {
+      categoryOverride: string | null;
+      extraction: { category: string };
+    };
+    expect(savedArgs.categoryOverride).toBe("Tagihan & Utilitas");
+    expect(savedArgs.extraction.category).toBe("Belanja Online/Fashion");
   });
 });

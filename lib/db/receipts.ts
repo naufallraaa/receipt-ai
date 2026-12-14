@@ -1,4 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  inferLearnedCategory,
+  normalizeMerchantKey,
+  type HistoricalCategorySample,
+  type LearnedCategoryResult,
+} from "@/lib/ai/category-learning";
 import type {
   ReceiptCategory,
   ReceiptExtraction,
@@ -61,6 +67,7 @@ export async function createReceiptDraft(
     imagePath: string;
     imageHash: string | null;
     extraction: ReceiptExtraction | null;
+    categoryOverride?: ReceiptCategory | null;
     aiModel: string | null;
     validationWarnings: ValidationWarning[];
   }
@@ -78,7 +85,7 @@ export async function createReceiptDraft(
       service_charge: extraction?.service_charge ?? 0,
       discount: extraction?.discount ?? 0,
       total: extraction?.total ?? null,
-      category: extraction?.category ?? null,
+      category: params.categoryOverride ?? extraction?.category ?? null,
       image_path: params.imagePath,
       image_hash: params.imageHash,
       status: "draft",
@@ -512,14 +519,37 @@ export interface PotentialDuplicateReceipt {
 export function normalizeMerchantForMatch(
   merchant: string | null | undefined
 ): string {
-  if (!merchant) {
-    return "";
+  return normalizeMerchantKey(merchant);
+}
+
+/**
+ * Looks up the user's confirmed receipt history to infer a learned category
+ * for the given merchant (Phase 4). Scoped strictly to userId and best-effort
+ * so scan creation never fails if this lookup errors.
+ */
+export async function findLearnedCategoryForUser(
+  supabase: SupabaseClient,
+  userId: string,
+  merchant: string | null | undefined
+): Promise<LearnedCategoryResult | null> {
+  if (!normalizeMerchantKey(merchant)) {
+    return null;
   }
-  return merchant
-    .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+
+  const { data, error } = await supabase
+    .from("receipts")
+    .select("merchant, category, ai_raw_json, confirmed_at, created_at")
+    .eq("user_id", userId)
+    .eq("status", "confirmed")
+    .not("category", "is", null)
+    .order("confirmed_at", { ascending: false, nullsFirst: false })
+    .limit(200);
+
+  if (error || !data) {
+    return null;
+  }
+
+  return inferLearnedCategory(merchant, data as HistoricalCategorySample[]);
 }
 
 /**

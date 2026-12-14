@@ -136,6 +136,14 @@ export function ReceiptConfirmForm({
     );
   }, [receipt.validation_warnings]);
 
+  const learnedCategoryNotice = useMemo<ValidationWarning | null>(() => {
+    return (
+      receipt.validation_warnings.find(
+        (warning) => warning.code === "CATEGORY_LEARNED"
+      ) ?? null
+    );
+  }, [receipt.validation_warnings]);
+
   const parsedItemsForValidation = useMemo(() => {
     return items.map((item) => {
       const qtyNum = Number.parseInt(item.qty, 10);
@@ -694,6 +702,10 @@ export function ReceiptConfirmForm({
                   <span className="rounded-full bg-warn-bg px-2.5 py-0.5 text-xs font-medium text-warn-text">
                     Perlu diperiksa
                   </span>
+                ) : learnedCategoryNotice && category === receipt.category ? (
+                  <span className="rounded-full bg-money-tint px-2.5 py-0.5 text-xs font-medium text-[#14532D]">
+                    Dipelajari dari koreksi
+                  </span>
                 ) : null}
               </div>
               <select
@@ -713,6 +725,11 @@ export function ReceiptConfirmForm({
                   </option>
                 ))}
               </select>
+              {learnedCategoryNotice && category === receipt.category ? (
+                <p className="text-xs leading-relaxed text-[#14532D]">
+                  {learnedCategoryNotice.message}
+                </p>
+              ) : null}
             </div>
           </div>
 
