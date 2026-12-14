@@ -1,0 +1,87 @@
+name: Deploy AI Worker to Hugging Face Spaces
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "services/ai/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-ai-hf
+  cancel-in-progress: false
+
+jobs:
+  sync-hf-space:
+    name: Sync services/ai to Hugging Face Space
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Hugging Face deploy configuration
+        id: check_config
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE_REPO: ${{ secrets.HF_SPACE_REPO }}
+        run: |
+          if [ -z "$HF_TOKEN" ] || [ -z "$HF_SPACE_REPO" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping deploy: set GitHub repository secrets HF_TOKEN and HF_SPACE_REPO to enable auto-deploy."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout repository
+        if: steps.check_config.outputs.configured == 'true'
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        if: steps.check_config.outputs.configured == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install huggingface_hub
+        if: steps.check_config.outputs.configured == 'true'
+        run: pip install --no-cache-dir "huggingface_hub>=0.27.0"
+
+      - name: Upload services/ai folder to Hugging Face Space
+        if: steps.check_config.outputs.configured == 'true'
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE_REPO: ${{ secrets.HF_SPACE_REPO }}
+        run: |
+          python - <<'PY'
+          import os
+          from huggingface_hub import HfApi
+
+          api = HfApi(token=os.environ["HF_TOKEN"])
+          repo_id = os.environ["HF_SPACE_REPO"].strip()
+          commit_sha = os.environ.get("GITHUB_SHA", "")[:7]
+
+          api.upload_folder(
+              folder_path="services/ai",
+              repo_id=repo_id,
+              repo_type="space",
+              commit_message=f"chore(deploy): sync AI worker from GitHub ({commit_sha})",
+              ignore_patterns=[
+                  ".env",
+                  ".env.*",
+                  "__pycache__",
+                  "**/__pycache__/**",
+                  "*.pyc",
+                  ".pytest_cache/**",
+                  ".ruff_cache/**",
+                  ".venv/**",
+                  "tests/**",
+              ],
+              delete_patterns=[
+                  "app/**/*.py",
+                  "Dockerfile",
+                  "pyproject.toml",
+                  "README.md",
+              ],
+          )
+          print(f"Synced services/ai to Hugging Face Space: {repo_id}")
+          PY
